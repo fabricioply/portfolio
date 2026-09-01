@@ -341,8 +341,11 @@
             pauseOverlay.style.display = manualPause ? 'flex' : 'none';
         }
 
+        let mouseIsDown = false;
         window.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
-        window.addEventListener('mousedown', () => { if (gameRunning && !isPaused && !isTouch) doFire(); });
+        window.addEventListener('mousedown', () => { if (!isTouch) mouseIsDown = true; });
+        window.addEventListener('mouseup', () => { mouseIsDown = false; });
+        window.addEventListener('blur', () => { mouseIsDown = false; });
         window.addEventListener('keydown', e => {
             keys[e.key.toLowerCase()] = true;
             if (e.code === 'Space' && player.stats.hasDeployUpgrade && player.stats.deployCharge >= player.stats.deployMaxCharge) triggerDeploy();
@@ -655,6 +658,10 @@
                 if (player._fireCd <= 0) { doFire(); player._fireCd = 0.16; }
             } else {
                 player.angle = Math.atan2(mouseY - player.y, mouseX - player.x);
+                if (mouseIsDown) {
+                    player._fireCd = (player._fireCd || 0) - deltaSeconds;
+                    if (player._fireCd <= 0) { doFire(); player._fireCd = 0.16; }
+                }
             }
 
             const playerVisible = player.invulnerable <= 0 || Math.floor(player.invulnerable * 12) % 2 === 0;

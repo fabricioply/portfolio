@@ -490,6 +490,6 @@
   addEventListener('scroll', () => {
     let cur = '';
     secs.forEach(s => { if (scrollY >= s.offsetTop - 200) cur = s.id; });
-    links.forEach(l => { l.style.color = ''; if (l.getAttribute('href') === '#' + cur) l.style.color = '#ffb020'; });
+    links.forEach(l => { l.style.color = ''; if (l.getAttribute('href') === '#' + cur) l.style.color = '#c68a3d'; });
   });
 })();
