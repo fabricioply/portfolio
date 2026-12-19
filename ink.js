@@ -1,38 +1,10 @@
+import { liquidBody, dot, drawPupilEye } from './vex-shape.js';
 import { vexTaps } from './burst.js';
 import { askMotion } from './vexlab.js';
 
 const black = '#111';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const tau = Math.PI*2;
-
-// The base stays planted while adjacent points exchange volume along the contour.
-function liquidBody(ctx,t,lean,belly=0) {
-  const wave = Math.sin(2.9*t);
-  const crest = Math.sin(1.8*t+1);
-  const drift = 9*Math.cos(t*2.3);
-  const tip = 15*wave+lean*32;
-  // belly: 0 sits flat on a surface, 1 is airborne and rounds into a drop.
-  const sag = belly*46;
-  ctx.beginPath();
-  ctx.moveTo(-101+belly*12,6-belly*10);
-  ctx.bezierCurveTo(-120+belly*14, -9, -80+drift, -16, -87+drift, -45);
-  ctx.bezierCurveTo(-97+drift,-76,-65,-58,-63+wave*8,-88);
-  ctx.bezierCurveTo(-59,-120+drift,-30+tip,-88,-17+tip,-112+crest*8);
-  ctx.bezierCurveTo(5+tip,-146+crest*8,14+tip,-96,42+drift,-104);
-  ctx.bezierCurveTo(85+wave*9,-114,60+drift,-70,80+drift,-53);
-  ctx.bezierCurveTo(98+drift,-35,79,-23,103+wave*7-belly*10,-8);
-  ctx.bezierCurveTo(128-belly*22,14+sag*.6,69,6+sag,45,8+sag);
-  ctx.bezierCurveTo(3,13+wave*4+sag*1.08,-76+belly*8,12+sag*.9,-101+belly*12,6-belly*10);
-  ctx.fillStyle = black;
-  ctx.fill();
-}
-
-function dot(ctx,x,y,rx,ry,fill=black,rotation=0) {
-  ctx.fillStyle = fill;
-  ctx.beginPath();
-  ctx.ellipse(x,y,rx,ry,rotation,0,Math.PI*2);
-  ctx.fill();
-}
 
 // Both poses share the same silhouette, with the origin at the contact point.
 function vex(ctx,t,x,y,stretch,lean,curiosity=0,belly=0) {
@@ -57,9 +29,7 @@ function eyes(ctx,x,y,blink,curiosity) {
     const eyeX = side*29+x*.65;
     const eyeY = -53+y*.6;
     const interest = 1+curiosity*side*.13;
-    dot(ctx,eyeX,eyeY,25*interest,36*blink*interest,'#fff',.04);
-    dot(ctx,eyeX+x*.85,eyeY+y*.9*blink,12,19*blink);
-    dot(ctx,eyeX+x*.85+4,eyeY+(y*.9-7)*blink,2.8,3.4*blink,'white');
+    drawPupilEye(ctx,eyeX,eyeY,x*.85,y*.9,blink,interest);
   }
 }
 
