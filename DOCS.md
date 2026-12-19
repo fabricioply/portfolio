@@ -13,7 +13,7 @@
 |---------|-----------|
 | `index.html` | Estrutura com 7 secoes + modal global |
 | `style.css` | Design system dark cyberpunk, 0 emojis |
-| `script.js` | Interatividade: particles, swipe, modais, hardware, typing |
+| `script.js` | Interatividade: particles, swipe, modais, typing |
 | `DOCS.md` | Esta documentacao |
 
 ## Secoes
@@ -47,18 +47,12 @@ Cada card abre um modal unico ao ser clicado:
 | **AuthPlugin** | Terminal Minecraft | Console interativo com input — aceita /login, /register, /help |
 | **DiscordChat** | Chat simulado | Interface Discord com mensagens Minecraft-Discord sincronizadas |
 
-### Manutencao de Hardware — Exploded View
-- **Layout**: Grid 2 colunas — PC explodido (SVG) à esquerda, lista de skills à direita
-- **7 camadas SVG**: Case, Motherboard, CPU, RAM, GPU, SSD, PSU
-- **Interacao estilo Apple**: Cada peça começa "explodida" (deslocada, dessaturada, opaca 20%)
-- **Clique na skill**: Anima a camada correspondente para posição final (cubic-bezier .34,1.56,.64,1)
-- **Feedback visual**: Checkmark verde na skill, barra de progresso, mensagem por componente
-- **Boot Glow**: Ao completar 100%, brilho cyan pulsa no "monitor" do PC
-- **PC sticky**: Container do PC acompanha scroll enquanto skills são visíveis
-- **Responsivo**: Em mobile, layout empilha verticalmente e PC reduz de tamanho
+### Sobre e trajetória
+- Apresentação, projetos, experiência profissional e formação.
+- Tecnologias organizadas por área de atuação.
 
 ### Tech Stack
-- Grid de icones com devicons (16 tecnologias)
+- Grupos de tecnologias para web e mobile, APIs e automação, dados e infraestrutura.
 - Hover com filtro de saturacao e elevacao
 
 ### Contato
@@ -78,7 +72,6 @@ Cada card abre um modal unico ao ser clicado:
 - Mobile menu toggle
 - Grid adaptativo (1 coluna em mobile)
 - Kanban empilha verticalmente em telas pequenas
-- Hardware parts reduzem de tamanho
 
 ## Performance
 - Zero frameworks, zero build tools
