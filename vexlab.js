@@ -1,13 +1,16 @@
 // "Interaja com o Vex": a full-page soft-body toy.
 // The body is a ring of points solved with position-based dynamics: every substep the
-// points move freely, then constraints pull them back toward the rest shape, keep the
-// area, forbid folding and keep them inside the page. Velocities are derived from how
-// far the points really moved, so shaking or slamming it can never blow the body up.
+// points move freely, then constraints pull them back toward the rest shape (which is free
+// to turn, so he tumbles), keep his volume, forbid folding and keep them inside the page.
+// Velocities come from how far the points really moved, so shaking or slamming him can
+// never blow the body up. On a phone, tilting it moves gravity and shaking it shakes him.
 
 const ink = '#111';
 const tau = Math.PI*2;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+const wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
 const accents = ['#df8718','#3758ff','#9a43f4','#ff681c','#999fff'];
+const coarse = () => matchMedia('(pointer: coarse)').matches;
 
 function blob(ctx,x,y,rx,ry,rotation=0,fill=ink) {
   ctx.fillStyle=fill;
@@ -44,6 +47,20 @@ function closedCurve(ctx,points) {
   ctx.closePath();
 }
 
+import { slime, wake } from './slime.js';
+
+// Things a browser only allows from inside a tap: sound, and on iOS the motion sensors
+// (after the visitor says yes). Safe to call from any gesture, as often as needed.
+let motionAsked=false;
+export function askMotion() {
+  wake();
+  if (motionAsked || !coarse()) return;
+  motionAsked=true;
+  for (const Sensor of [window.DeviceMotionEvent,window.DeviceOrientationEvent]) {
+    try { Sensor?.requestPermission?.().catch(()=>{}); } catch {}
+  }
+}
+
 export function vexLab(reduced) {
   const root=document.createElement('section');
   root.className='vex-lab';
@@ -51,7 +68,9 @@ export function vexLab(reduced) {
   root.innerHTML=`
     <canvas class="vex-paint" aria-hidden="true"></canvas>
     <canvas class="vex-body" role="img" aria-label="Vex, uma gota de tinta com olhos. Dá pra esticar, arrastar e arremessar."></canvas>
-    <p class="vex-hint">Estique, arraste e arremesse o Vex. Cinco toques seguidos e ele explode.</p>
+    <p class="vex-hint">${coarse()
+      ? 'Estique com um ou dois dedos, arraste e arremesse o Vex. Incline ou chacoalhe o celular. Cinco toques e ele explode.'
+      : 'Estique, arraste e arremesse o Vex. Cinco toques seguidos e ele explode.'}</p>
     <button type="button" class="vex-clean">Limpar a tinta</button>`;
   const paintCanvas=root.querySelector('.vex-paint');
   const bodyCanvas=root.querySelector('.vex-body');
@@ -62,8 +81,12 @@ export function vexLab(reduced) {
   let W=0, H=0, R=70, dpr=1, frame=0, alive=true, lastTime=0;
   const pts=[];
   const flecks=[];
-  let cx=0, cy=0, cvx=0, cvy=0, shiftX=0, shiftY=0, restArea=1;
-  let grab=null, pointer=null, blink=0, nextBlink=0, squint=0;
+  let cx=0, cy=0, cvx=0, cvy=0, angle=0, spin=0, shiftX=0, shiftY=0, restArea=1;
+  // Gravity as a unit-ish vector; a phone's tilt moves it.
+  let gx=0, gy=1, upright=0;
+  let kickX=0, kickY=0, dizzy=0, clock=0, grounded=false;
+  const grabs=new Map();
+  let hold=null, pointer=null, blink=0, nextBlink=0, squint=0;
   let taps=0, tapTimer=0, burst=null, pop=1;
   const lastHit={left:0,right:0,top:0,floor:0};
 
@@ -91,7 +114,12 @@ export function vexLab(reduced) {
     // Offsets average to zero, so the rest shape sits exactly on its centre of mass.
     shiftX=pts.reduce((s,p)=>s+p.ox,0)/N;
     shiftY=pts.reduce((s,p)=>s+p.oy,0)/N;
-    for (const p of pts) { p.ox-=shiftX; p.oy-=shiftY; }
+    for (const p of pts) {
+      p.ox-=shiftX; p.oy-=shiftY; p.ol=Math.hypot(p.ox,p.oy)||1;
+      p.th=Math.atan2(p.oy,p.ox);
+      p.u??=0; p.uv??=0;
+      p.lx=p.ox; p.ly=p.oy;
+    }
     restArea=Math.abs(polygonArea(pts.map(p=>({x:p.ox,y:p.oy}))));
   }
 
@@ -104,9 +132,58 @@ export function vexLab(reduced) {
     return a/2;
   }
 
+  // The rest shape turned by `a`, in pixels from the centre.
+  function rest(p,a=angle) {
+    const c=Math.cos(a), s=Math.sin(a);
+    return [(p.lx*c-p.ly*s)*R,(p.lx*s+p.ly*c)*R];
+  }
+
+  // He is liquid, never still: the rim breathes in slow waves, the crown sways like the
+  // Vex on the other pages, and ripples set off by hits run around the outline.
+  function liveShape(h) {
+    const t=clock;
+    const wave=Math.sin(2.9*t), crest=Math.sin(1.8*t+1);
+    for (let i=0;i<N;i++) {
+      const p=pts[i], prev=pts[(i+N-1)%N], next=pts[(i+1)%N];
+      // Ripples: a wave equation around the ring, so a dent travels and fades.
+      p.uv+=((prev.u+next.u-2*p.u)*.45-p.u*.05)*h;
+    }
+    for (const p of pts) {
+      p.uv*=Math.pow(.96,h);
+      p.u=clamp(p.u+p.uv*h,-.32,.32);
+      const breathe=1+.035*Math.sin(2.9*t+2*p.th)+.03*Math.sin(1.8*t+1-3*p.th)+p.u;
+      const top=Math.max(0,-p.oy);
+      p.lx=p.ox*breathe+top*(.1*wave);
+      p.ly=p.oy*breathe-top*top*.06*crest;
+    }
+    // The live shape must stay centred on his centre of mass, or the shape constraint
+    // itself would push him around like a sideways gravity.
+    const mx=pts.reduce((s,p)=>s+p.lx,0)/N, my=pts.reduce((s,p)=>s+p.ly,0)/N;
+    for (const p of pts) { p.lx-=mx; p.ly-=my; }
+  }
+
+  // A hit or a poke sends a ripple around the rim from the nearest point.
+  function ripple(x,y,amount) {
+    let best=0, bestD=Infinity;
+    pts.forEach((p,i)=>{ const d=Math.hypot(p.x-x,p.y-y); if (d<bestD) { bestD=d; best=i; } });
+    for (let k=-3;k<=3;k++) pts[(best+k+N)%N].uv+=amount*Math.exp(-k*k/4);
+  }
+
+  // Where the centre may go so the turned rest shape stays inside the page (plus slack).
+  function bounds(a,slack=0) {
+    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+    for (const p of pts) {
+      const [x,y]=rest(p,a);
+      minX=Math.min(minX,x); maxX=Math.max(maxX,x);
+      minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+    }
+    return {x0:M-minX-slack,x1:W-M-maxX+slack,y0:M-minY-slack,y1:H-M-maxY+slack};
+  }
+
   function floorY() { return H-M-R*Math.max(...pts.map(p=>p.oy)); }
 
   function place(x,y,vx=0,vy=0) {
+    angle=0; spin=0;
     for (const p of pts) {
       p.x=p.px=x+p.ox*R;
       p.y=p.py=y+p.oy*R;
@@ -139,7 +216,8 @@ export function vexLab(reduced) {
     restShape();
     if (!oldW) return;
     const k=R/oldR;
-    const nx=clamp(cx*W/oldW,R*1.3,W-R*1.3), ny=Math.min(cy*H/oldH,floorY());
+    const b=bounds(angle);
+    const nx=clamp(cx*W/oldW,b.x0,b.x1), ny=clamp(cy*H/oldH,b.y0,b.y1);
     for (const p of pts) {
       p.x=p.px=nx+(p.x-cx)*k;
       p.y=p.py=ny+(p.y-cy)*k;
@@ -147,8 +225,8 @@ export function vexLab(reduced) {
     cx=nx; cy=ny;
   }
 
-  // Paint that stays on the page: a soft, rounded stain with a few fingers of ink that
-  // end in round drops, plus loose drops around it. No straight edges, no spikes.
+  // Paint that stays on the page: a soft, rounded stain whose rim swells into a few lobes
+  // that each throw a round drop, plus loose drops around it. No straight edges, no spikes.
   function splat(x,y,size,nx=0,ny=-1,color) {
     const fill=color||(Math.random()<.22?accents[Math.floor(Math.random()*accents.length)]:ink);
     // Flattened against the surface it hit: wide along it, short across it.
@@ -162,7 +240,7 @@ export function vexLab(reduced) {
     // without any corner.
     const lobes=Array.from({length:1+Math.floor(Math.random()*3)},()=>({a:Math.random()*tau,amp:.28+Math.random()*.3,width:.2+Math.random()*.1}));
     const bulge=a=>lobes.reduce((sum,l)=>{
-      const d=Math.atan2(Math.sin(a-l.a),Math.cos(a-l.a));
+      const d=wrap(a-l.a);
       return sum+l.amp*Math.exp(-(d*d)/(2*l.width*l.width));
     },0);
     const rim=a=>size*(.82+waves.reduce((sum,w)=>sum+Math.sin(a*w.f+w.phase)*w.amp,0)+bulge(a));
@@ -218,10 +296,30 @@ export function vexLab(reduced) {
     }
   }
 
+  // Phones only, and only once the visitor has touched the page: browsers refuse (and
+  // complain about) vibration before that.
+  const pan=x=>W?(x/W)*2-1:0;
+
+  function buzz(pattern) {
+    if (!coarse() || !navigator.userActivation?.hasBeenActive) return;
+    try { navigator.vibrate?.(pattern); } catch {}
+  }
+
   function centroid() {
     let x=0,y=0;
     for (const p of pts) { x+=p.x; y+=p.y; }
     return [x/N,y/N];
+  }
+
+  // How far the drop has turned: the best-fit rotation of the rest shape onto the points.
+  function measureAngle() {
+    let dot=0, cross=0;
+    for (const p of pts) {
+      const rx=p.x-cx, ry=p.y-cy;
+      dot+=p.lx*rx+p.ly*ry;
+      cross+=p.lx*ry-p.ly*rx;
+    }
+    return Math.atan2(cross,dot);
   }
 
   function inside(x,y) {
@@ -233,12 +331,20 @@ export function vexLab(reduced) {
     return hit;
   }
 
-  function anchor(part) { return [cx+(part.ax-shiftX)*R, cy+(part.ay-shiftY)*R]; }
+  function anchor(part) {
+    let x=(part.ax-shiftX)*R, y=(part.ay-shiftY)*R;
+    const wave=Math.sin(clock*3);
+    if (part.kind==='drop') { const side=part.ax<0?1:-1; x+=side*wave*R*.07; y+=side*wave*R*.11; }
+    else if (part.kind==='eye') { x+=wave*R*.03; y+=-Math.abs(wave)*R*.02; }
+    const c=Math.cos(angle), s=Math.sin(angle);
+    return [cx+x*c-y*s, cy+x*s+y*c];
+  }
   function partPos(part) { const [x,y]=anchor(part); return [x+part.dx,y+part.dy]; }
 
   function hitTest(x,y) {
     if (burst) return null;
     for (const part of parts) {
+      if ([...grabs.values()].some(g=>g.part===part)) continue;
       const [px,py]=partPos(part);
       if (Math.hypot(x-px,y-py)<part.r*R*1.25+10) return {type:'part',part};
     }
@@ -248,14 +354,18 @@ export function vexLab(reduced) {
       if (d<bestD) { bestD=d; best=i; }
     });
     if (bestD<Math.max(22,R*.4) && Math.hypot(x-cx,y-cy)>R*.62) return {type:'pinch',index:best};
-    if (inside(x,y)) return {type:'body',offX:x-cx,offY:y-cy};
+    if (inside(x,y)) {
+      // Remember where he was held in his own frame, so he can swing around that spot.
+      const c=Math.cos(-angle), s=Math.sin(-angle), dx=x-cx, dy=y-cy;
+      return {type:'body',lx:dx*c-dy*s,ly:dx*s+dy*c};
+    }
     return null;
   }
 
   function weights(index) {
     return pts.map((_,i)=>{
       const k=Math.min(Math.abs(i-index),N-Math.abs(i-index));
-      return Math.exp(-k*k/(2*2.2*2.2));
+      return Math.exp(-k*k/(2*2.7*2.7));
     });
   }
 
@@ -265,27 +375,36 @@ export function vexLab(reduced) {
     clearTimeout(tapTimer);
     tapTimer=setTimeout(()=>taps=0,650);
     squint=1;
-    // A poke squashes the drop down and out; it springs back on its own.
-    const swell=1+taps*.06;
+    buzz(8);
+    slime.blop(taps-1,pan(cx));
+    // A poke squashes the drop along his own up-down axis; it springs back on its own.
+    const swell=1+taps*.06, c=Math.cos(angle), s=Math.sin(angle);
     for (const p of pts) {
-      p.x+=(p.x-cx)*.1*swell;
-      p.y+=(cy-p.y)*.16*swell+R*.06;
+      const dx=p.x-cx, dy=p.y-cy;
+      let lx=dx*c+dy*s, ly=-dx*s+dy*c;
+      lx*=1+.1*swell; ly*=1-.16*swell;
+      p.x=cx+lx*c-ly*s;
+      p.y=cy+lx*s+ly*c;
     }
+    for (const p of pts) p.uv+=(Math.random()-.5)*.06;
     for (const part of parts) part.vy+=part.kind==='eye'?-2:2;
     if (taps>=5) explode();
   }
 
   function explode() {
     taps=0;
-    grab=null;
+    grabs.clear();
+    hold=null;
     root.classList.remove('grabbing');
     burst={start:performance.now()};
+    buzz([25,30,60]);
+    slime.burst(pan(cx));
     splat(cx,cy+R*.3,R*.7,0,1,ink);
     for (const p of pts) {
       const dx=p.x-cx, dy=p.y-cy, d=Math.hypot(dx,dy)||1;
       const s=10+Math.random()*12;
-      p.vx=dx/d*s+(Math.random()-.5)*6;
-      p.vy=dy/d*s-7-Math.random()*6;
+      p.vx=dx/d*s+(Math.random()-.5)*6-gx*7;
+      p.vy=dy/d*s+(Math.random()-.5)*6-gy*7;
       p.stained=false;
     }
     for (const part of parts) {
@@ -300,14 +419,14 @@ export function vexLab(reduced) {
     const home=[W/2,floorY()];
     for (const p of pts) {
       if (age<1500) {
-        p.vy+=G*h;
+        p.vx+=G*gx*h; p.vy+=G*gy*h;
         p.x+=p.vx*h; p.y+=p.vy*h;
         const r=R*.16;
-        const hit=(x,y,nx,ny)=>{ if (!p.stained) splat(x,y,R*(.18+Math.random()*.22),nx,ny); p.stained=true; };
+        const hit=(x,y,nx,ny)=>{ if (!p.stained) { splat(x,y,R*(.18+Math.random()*.22),nx,ny); slime.drip(pan(x)); } p.stained=true; };
         if (p.y>H-r) { hit(p.x,H-2,0,1); p.y=H-r; p.vy*=-.35; p.vx*=.7; }
-        if (p.y<r) { hit(p.x,2,0,-1); p.y=r; p.vy*=-.35; }
-        if (p.x<r) { hit(2,p.y,-1,0); p.x=r; p.vx*=-.35; }
-        if (p.x>W-r) { hit(W-2,p.y,1,0); p.x=W-r; p.vx*=-.35; }
+        if (p.y<r) { hit(p.x,2,0,-1); p.y=r; p.vy*=-.35; p.vx*=.7; }
+        if (p.x<r) { hit(2,p.y,-1,0); p.x=r; p.vx*=-.35; p.vy*=.7; }
+        if (p.x>W-r) { hit(W-2,p.y,1,0); p.x=W-r; p.vx*=-.35; p.vy*=.7; }
       } else {
         // Every drop is pulled home along its own path, then they merge into one body.
         const u=clamp((age-1500-(p.ox+1.2)*90)/650,0,1);
@@ -318,6 +437,7 @@ export function vexLab(reduced) {
       }
     }
     if (age>2500) {
+      slime.merge(pan(home[0]));
       burst=null;
       pop=0;
       place(home[0],home[1],0,-3);
@@ -327,84 +447,138 @@ export function vexLab(reduced) {
 
   function step(h,now) {
     if (burst) { stepBurst(h,now); return; }
+    clock+=h/60;
+    liveShape(h);
     const [ox,oy]=[cx,cy];
-    const held=grab && pointer;
+    const list=[...grabs.values()];
+    const body=list.find(g=>g.type==='body');
+    const pinches=body?[]:list.filter(g=>g.type==='pinch');
 
-    // 1. Predict: free flight under gravity.
+    // 1. Predict: free flight under gravity, plus whatever a shaken phone threw at him.
+    const kx=kickX*h, ky=kickY*h;
     for (const p of pts) {
       p.px=p.x; p.py=p.y;
-      p.vy+=G*h;
+      p.vx+=G*gx*h+kx; p.vy+=G*gy*h+ky;
       p.vx*=Math.pow(.998,h); p.vy*=Math.pow(.998,h);
       p.x+=p.vx*h; p.y+=p.vy*h;
     }
-
-    // 2. Where the body's frame is: carried by the hand, held for a pinch, or free.
-    let fx, fy, w=null, gx=0, gy=0;
+    for (const part of parts) { part.vx-=kx*.6; part.vy-=ky*.6; }
     [cx,cy]=centroid();
-    if (held && grab.type==='body') {
-      fx=pointer.x-grab.offX; fy=pointer.y-grab.offY;
-    } else if (held && grab.type==='pinch') {
-      grab.fx??=cx; grab.fy??=cy;
-      w=grab.w||(grab.w=weights(grab.index));
-      const g=pts[grab.index];
-      gx=pointer.x-(grab.fx+g.ox*R); gy=pointer.y-(grab.fy+g.oy*R);
-      const len=Math.hypot(gx,gy), max=R*3.4;
-      if (len>max) {
-        // Past the limit the strand is taut and tows the whole drop.
-        grab.fx+=gx/len*(len-max)*.15*h;
-        grab.fy+=gy/len*(len-max)*.15*h;
-        gx*=max/len; gy*=max/len;
+
+    // 2. How he is turned. Left alone he rights himself like a roly-poly toy, feet toward
+    // gravity; held, he mostly swings.
+    const measured=measureAngle();
+    const towardUp=wrap(upright-measured);
+    // Only something to push against lets him right himself; in the air he just tumbles.
+    const settle=body?.002:pinches.length?.004:grounded?.013:.002;
+    angle=measured+towardUp*settle*h;
+
+    // 3. Where his frame is: carried by the hand, held still for a pinch, or free.
+    let fx, fy;
+    if (body) {
+      const c=Math.cos(angle), s=Math.sin(angle);
+      fx=body.x-(body.lx*c-body.ly*s);
+      fy=body.y-(body.lx*s+body.ly*c);
+      // Pressed into a wall he squashes a little, never flat.
+      const b=bounds(angle,R*.22);
+      fx=clamp(fx,b.x0,b.x1); fy=clamp(fy,b.y0,b.y1);
+    } else if (pinches.length) {
+      hold??={x:cx,y:cy};
+      if (pinches.length>1) {
+        // Held by two fingers he hangs between them, his belly sagging a little below.
+        let tx=0, ty=0;
+        for (const g of pinches) { const [rx,ry]=rest(pts[g.index]); tx+=(g.x-rx)/pinches.length; ty+=(g.y-ry)/pinches.length; }
+        hold.x+=(tx+gx*R*.35-hold.x)*.12*h;
+        hold.y+=(ty+gy*R*.35-hold.y)*.12*h;
+      } else {
+        hold.x+=G*gx*h*2; hold.y+=G*gy*h*2;
       }
-      grab.fy=Math.min(grab.fy+G*h*2,floorY());
-      fx=grab.fx; fy=grab.fy;
+      fx=hold.x; fy=hold.y;
     } else {
+      hold=null;
       fx=cx; fy=cy;
     }
 
-    // 3. Constraints, a few passes each substep.
-    const carried=held && grab.type==='body';
-    const stiff=.2;
-    for (let pass=0;pass<2;pass++) {
+    // Pinches: each finger pulls its own stretch of the rim. Past the limit the strand is
+    // taut and tows the whole drop.
+    const off=pts.map(()=>[0,0,0]);
+    for (const g of pinches) {
+      g.w??=weights(g.index);
+      const [rx,ry]=rest(pts[g.index]);
+      let dx=g.x-(fx+rx), dy=g.y-(fy+ry);
+      const len=Math.hypot(dx,dy), max=R*3.4;
+      if (len>max) {
+        hold.x+=dx/len*(len-max)*.15*h;
+        hold.y+=dy/len*(len-max)*.15*h;
+        dx*=max/len; dy*=max/len;
+      }
+      g.dx=dx; g.dy=dy;
+      g.w.forEach((w,i)=>{ off[i][0]+=dx*w; off[i][1]+=dy*w; off[i][2]=Math.max(off[i][2],w); });
+    }
+    if (pinches.length) {
+      const b=bounds(angle,R*.2);
+      hold.x=clamp(hold.x,b.x0,b.x1); hold.y=clamp(hold.y,b.y0,b.y1);
+      fx=hold.x; fy=hold.y;
+    }
+
+    // 4. Constraints, a few passes each substep.
+    // In flight a drop draws out along its path and thins across it.
+    const speed=Math.hypot(cvx,cvy), drawn=body||pinches.length?0:clamp((speed-3)*.012,0,.3);
+    const ux=speed?cvx/speed:0, uy=speed?cvy/speed:0;
+    const targets=pts.map(p=>{
+      const [x,y]=rest(p);
+      if (!drawn) return [x,y];
+      const along=x*ux+y*uy, across=-x*uy+y*ux;
+      const a=along*(1+drawn), b=across*(1-drawn*.5);
+      return [a*ux-b*uy,a*uy+b*ux];
+    });
+    for (let pass=0;pass<3;pass++) {
       for (let i=0;i<N;i++) {
-        const p=pts[i];
-        let tx=fx+p.ox*R, ty=fy+p.oy*R;
-        let k=stiff;
-        if (w) { tx+=gx*w[i]; ty+=gy*w[i]; k=stiff+(.6-stiff)*w[i]; }
-        if (carried) {
+        const p=pts[i], w=off[i][2];
+        const tx=fx+targets[i][0]+off[i][0], ty=fy+targets[i][1]+off[i][1];
+        let k=.13+.47*w;
+        if (body) {
           // Held like jelly: firm where the hand is, swinging more the farther away it is.
-          const far=Math.hypot(p.ox*R-grab.offX,p.oy*R-grab.offY)/(R*2.2);
+          const far=Math.hypot(p.ox*R-body.lx,p.oy*R-body.ly)/(R*2.2);
           k=clamp(.5-far*.42,.08,.5);
         }
         p.x+=(tx-p.x)*k*h;
         p.y+=(ty-p.y)*k*h;
         // Nothing may wander too far from its place unless it is being pulled.
-        const dx=p.x-tx, dy=p.y-ty, d=Math.hypot(dx,dy), most=R*(w?.9+3*w[i]:carried?1.25:.9);
+        const dx=p.x-tx, dy=p.y-ty, d=Math.hypot(dx,dy), most=R*(w?.9+3*w:body?1.1:1);
         if (d>most) { p.x=tx+dx*most/d; p.y=ty+dy*most/d; }
       }
-      if (w) {
-        const g=pts[grab.index];
-        g.x=fx+g.ox*R+gx; g.y=fy+g.oy*R+gy;
+      for (const g of pinches) {
+        const p=pts[g.index], [rx,ry]=targets[g.index];
+        p.x=fx+rx+g.dx; p.y=fy+ry+g.dy;
       }
       // Neighbours share their deformation, so dents and bulges stay smooth.
-      const dev=pts.map(p=>[p.x-(fx+p.ox*R),p.y-(fy+p.oy*R)]);
+      const dev=pts.map((p,i)=>[p.x-(fx+targets[i][0]),p.y-(fy+targets[i][1])]);
       for (let i=0;i<N;i++) {
-        const a=dev[(i+N-1)%N], b=dev[(i+1)%N], s=w?(1-w[i])*.22:.22;
+        const a=dev[(i+N-1)%N], b=dev[(i+1)%N], s=(1-off[i][2])*.16;
         pts[i].x+=((a[0]+b[0])/2-dev[i][0])*s*h;
         pts[i].y+=((a[1]+b[1])/2-dev[i][1])*s*h;
       }
-      // Keep the area: a squashed drop bulges sideways instead of losing ink.
+      // Keep the volume: a squashed drop bulges sideways instead of losing ink. The fix is
+      // spread over the whole rim, so it holds even when part of him is pinned to a wall.
       [cx,cy]=centroid();
-      const area=Math.abs(polygonArea(pts)), target=restArea*R*R;
-      const push=clamp((target-area)/(R*tau*1.1),-R*.08,R*.08)*.5;
+      let area=0, rim=0;
+      for (let i=0;i<N;i++) {
+        const p=pts[i], q=pts[(i+1)%N];
+        area+=p.x*q.y-q.x*p.y;
+        rim+=Math.hypot(q.x-p.x,q.y-p.y);
+      }
+      const push=clamp((restArea*R*R-Math.abs(area/2))/Math.max(rim,1),-R*.2,R*.2)*.7;
+      const c=Math.cos(angle), s=Math.sin(angle);
       for (let i=0;i<N;i++) {
         const p=pts[i], prev=pts[(i+N-1)%N], next=pts[(i+1)%N];
         let nx=next.y-prev.y, ny=prev.x-next.x;
         const l=Math.hypot(nx,ny)||1;
         if (nx*(p.x-cx)+ny*(p.y-cy)<0) { nx=-nx; ny=-ny; }
         p.x+=nx/l*push; p.y+=ny/l*push;
-        // No point may cross to the far side of the centre: it squashes but never folds.
-        const ol=Math.hypot(p.ox,p.oy)||1, ux=p.ox/ol, uy=p.oy/ol;
-        const reach=(p.x-cx)*ux+(p.y-cy)*uy, least=ol*R*.3;
+        // No point may cross to the far side of the centre: he squashes but never folds.
+        const ux=(p.ox*c-p.oy*s)/p.ol, uy=(p.ox*s+p.oy*c)/p.ol;
+        const reach=(p.x-cx)*ux+(p.y-cy)*uy, least=p.ol*R*.3;
         if (reach<least) { p.x+=ux*(least-reach); p.y+=uy*(least-reach); }
       }
       for (const p of pts) {
@@ -413,26 +587,66 @@ export function vexLab(reduced) {
       }
     }
 
-    // 4. Velocity is how far each point actually travelled; walls give some of it back.
+    // 5. Velocity is how far each point actually travelled; walls give some of it back
+    // and rub away some of the sliding.
     for (const p of pts) {
       const ivx=p.vx, ivy=p.vy;
-      p.vx=clamp((p.x-p.px)/h,-60,60);
-      p.vy=clamp((p.y-p.py)/h,-60,60);
-      if (p.y>=H-M-.01 && ivy>0) { p.vy=-ivy*.42; p.vx*=.86; wallHit('floor',p.x,H-1,ivy,0,1,now); }
-      if (p.y<=M+.01 && ivy<0) { p.vy=-ivy*.42; wallHit('top',p.x,1,-ivy,0,-1,now); }
-      if (p.x<=M+.01 && ivx<0) { p.vx=-ivx*.42; wallHit('left',1,p.y,-ivx,-1,0,now); }
-      if (p.x>=W-M-.01 && ivx>0) { p.vx=-ivx*.42; wallHit('right',W-1,p.y,ivx,1,0,now); }
+      p.vx=clamp((p.x-p.px)/h,-50,50);
+      p.vy=clamp((p.y-p.py)/h,-50,50);
+      // Only a fresh impact bounces. A point that was already touching (pressed there by
+      // the hand or resting) just stays in contact, so squeezing him against a wall does
+      // not wind up a slingshot.
+      if (p.y>=H-M-.01 && ivy>0) { p.vy=p.py<H-M-.5?-ivy*bounce(ivy):Math.min(p.vy,0); p.vx*=gy>.3?.86:.95; wallHit('floor',p.x,H-1,ivy,0,1,now); }
+      if (p.y<=M+.01 && ivy<0) { p.vy=p.py>M+.5?-ivy*bounce(ivy):Math.max(p.vy,0); p.vx*=gy<-.3?.86:.95; wallHit('top',p.x,1,-ivy,0,-1,now); }
+      if (p.x<=M+.01 && ivx<0) { p.vx=p.px>M+.5?-ivx*bounce(ivx):Math.max(p.vx,0); p.vy*=gx<-.3?.86:.95; wallHit('left',1,p.y,-ivx,-1,0,now); }
+      if (p.x>=W-M-.01 && ivx>0) { p.vx=p.px<W-M-.5?-ivx*bounce(ivx):Math.min(p.vx,0); p.vy*=gx>.3?.86:.95; wallHit('right',W-1,p.y,ivx,1,0,now); }
     }
+    // Internal friction. The wobble (each point's motion apart from the whole drop's
+    // travel and turn) dies out over about a second, and touching a surface also rubs
+    // away his spin, so he rocks a little and settles instead of rolling off.
     [cx,cy]=centroid();
+    let vmx=0, vmy=0, touching=false;
+    for (const p of pts) {
+      vmx+=p.vx/N; vmy+=p.vy/N;
+      if (p.x<=M+.5 || p.x>=W-M-.5 || p.y<=M+.5 || p.y>=H-M-.5) touching=true;
+    }
+    let num=0, den=0;
+    for (const p of pts) {
+      const rx=p.x-cx, ry=p.y-cy;
+      num+=rx*(p.vy-vmy)-ry*(p.vx-vmx);
+      den+=rx*rx+ry*ry;
+    }
+    const omega=den?num/den:0;
+    grounded=touching;
+    const keep=Math.pow(.955,h), keepSpin=Math.pow(touching&&!body?.9:.997,h);
+    // Static friction: resting on something, a creep slower than this sticks, so his
+    // breathing never turns into walking.
+    if (touching && !list.length && Math.hypot(vmx,vmy)<.9) {
+      const stick=Math.pow(.6,h);
+      for (const p of pts) { p.vx-=vmx*(1-stick); p.vy-=vmy*(1-stick); }
+      vmx*=stick; vmy*=stick;
+    }
+    for (const p of pts) {
+      const rx=p.x-cx, ry=p.y-cy;
+      const sx=vmx-omega*ry*keepSpin, sy=vmy+omega*rx*keepSpin;
+      p.vx=sx+(p.vx-(vmx-omega*ry))*keep;
+      p.vy=sy+(p.vy-(vmy+omega*rx))*keep;
+    }
+    const turned=measureAngle();
+    spin=wrap(turned-angle)/h;
+    angle=turned;
 
-    // 5. Secondary motion: the parts lag a little behind the body, then catch up.
+    // 6. Secondary motion: the parts lag a little behind the body, then catch up.
     const bvx=(cx-ox)/h, bvy=(cy-oy)/h;
     const ax=bvx-cvx, ay=bvy-cvy;
     cvx=bvx; cvy=bvy;
+    // Being whirled around makes him dizzy.
+    dizzy=clamp(dizzy+Math.max(0,Math.abs(spin)-.06)*.05*h+Math.max(0,Math.hypot(ax,ay)-6)*.004*h,0,1.4);
     for (const part of parts) {
-      if (held && grab.type==='part' && grab.part===part) {
+      const held=list.find(g=>g.part===part);
+      if (held) {
         const [axp,ayp]=anchor(part);
-        let dx=pointer.x-axp, dy=pointer.y-ayp;
+        let dx=held.x-axp, dy=held.y-ayp;
         const len=Math.hypot(dx,dy), max=R*(part.kind==='eye'?2.6:3.4);
         if (len>max) { dx*=max/len; dy*=max/len; }
         part.vx=(dx-part.dx)/h; part.vy=(dy-part.dy)/h;
@@ -448,26 +662,34 @@ export function vexLab(reduced) {
     }
   }
 
+  // Soft hits just land; only a real slam bounces back.
+  function bounce(v) { return .45*clamp((Math.abs(v)-2.5)/6,0,1); }
+
   function wallHit(side,x,y,speed,nx,ny,now) {
-    if (speed<7 || now-lastHit[side]<180) return;
+    if (speed<6 || now-lastHit[side]<180) return;
     lastHit[side]=now;
+    ripple(x,y,-clamp(speed*.008,.02,.12));
+    slime.splat((speed-5)/25,pan(x));
+    if (speed<7) return;
     splat(x,y,clamp(speed*R*.035,R*.22,R*.9),nx,ny);
     spray(x,y,speed,nx,ny,Math.round(clamp(speed/2.5,3,9)));
+    if (speed>11) buzz(Math.round(clamp(speed*.8,10,35)));
   }
 
   function stepFlecks(dt) {
     for (const f of flecks) {
-      f.vy+=.5*dt;
+      f.vx+=.5*gx*dt; f.vy+=.5*gy*dt;
       f.x+=f.vx*dt; f.y+=f.vy*dt;
       if (f.y>H-2 || f.x<2 || f.x>W-2 || f.y<2) {
         splat(clamp(f.x,2,W-2),clamp(f.y,2,H-2),f.r*1.6,f.x<2?-1:f.x>W-2?1:0,f.y>H-2?1:f.y<2?-1:0);
+        slime.drip(pan(f.x));
         f.life=0;
       }
     }
     for (let i=flecks.length-1;i>=0;i--) if (flecks[i].life<=0) flecks.splice(i,1);
   }
 
-  function drawEye(part,x,y,ex,ey,lid) {
+  function drawEye(part,index,x,y,ex,ey,lid,now) {
     const r=part.r*R;
     const rx=r*.82, ry=r*1.18*lid;
     const pulled=Math.hypot(ex-x,ey-y);
@@ -475,17 +697,24 @@ export function vexLab(reduced) {
       // The white is pulled out like taffy; the pupil rides on the tip.
       strand(ctx,x,y,rx*clamp(1-pulled/(R*3),.35,1),ex,ey,rx*.92,'#fff');
     }
-    blob(ctx,ex,ey,rx,ry,0,'#fff');
+    blob(ctx,ex,ey,rx,ry,angle,'#fff');
     if (lid<.15) return;
     let lx, ly;
-    if (pointer && pointer.inside) {
+    const swirl=clamp((dizzy-.3)/.5,0,1);
+    if (swirl>0) {
+      // Dizzy: the pupils roll around, each eye the other way.
+      const a=now*.011*(index?1:-1)+index*Math.PI;
+      lx=Math.cos(a)*r*.32*swirl; ly=Math.sin(a)*r*.38*swirl;
+    } else if (pointer && pointer.inside) {
       const dx=pointer.x-ex, dy=pointer.y-ey, d=Math.max(1,Math.hypot(dx,dy));
       lx=dx/d*r*.34; ly=dy/d*r*.42;
     } else {
       lx=clamp(cvx*.5,-r*.34,r*.34); ly=clamp(cvy*.5,-r*.4,r*.4);
     }
-    blob(ctx,ex+lx,ey+ly*lid,r*.42,r*.62*lid);
-    blob(ctx,ex+lx+r*.14,ey+(ly-r*.24)*lid,r*.11,r*.13*lid,0,'#fff');
+    const c=Math.cos(angle), s=Math.sin(angle);
+    blob(ctx,ex+lx,ey+ly*lid,r*.42,r*.62*lid,angle);
+    const hx=r*.14, hy=-r*.24*lid;
+    blob(ctx,ex+lx+hx*c-hy*s,ey+ly*lid+hx*s+hy*c,r*.11,r*.13*lid,angle,'#fff');
   }
 
   function draw(now) {
@@ -523,19 +752,24 @@ export function vexLab(reduced) {
         const thin=clamp(R*1.2/(len+R*1.2),.3,1);
         strand(ctx,ax,ay,r*.8*thin+1,px,py,part.kind==='foot'?r*.95:r,ink);
       }
-      if (part.kind==='foot') blob(ctx,px,py,r*1.15,r*.62,0);
-      else blob(ctx,px,py,r,r*1.3,Math.atan2(part.vy,part.vx));
+      if (part.kind==='foot') blob(ctx,px,py,r*1.15,r*.62,angle);
+      else blob(ctx,px,py,r,r*1.3,Math.hypot(part.vx,part.vy)>.5?Math.atan2(part.vy,part.vx)+Math.PI/2:angle);
     }
     ctx.fillStyle=ink;
     closedCurve(ctx,pts);
     ctx.fill();
+    // Under a finger the pulled ink gathers into a round drop, never a sharp point.
+    for (const g of grabs.values()) {
+      if (g.type!=='pinch') continue;
+      const p=pts[g.index], pull=Math.hypot(g.dx||0,g.dy||0);
+      const r=R*clamp(.12+pull/(R*14),.12,.3);
+      blob(ctx,p.x,p.y,r,r);
+    }
     if (now>nextBlink) { blink=1; nextBlink=now+2600+Math.random()*3200; }
     blink=Math.max(0,blink-.12);
     squint=Math.max(0,squint-.08);
     const lid=clamp(Math.abs(blink-.5)*2,.06,1)*(1-squint*.75)*pop;
-    for (const part of parts) {
-      if (part.kind==='eye') drawEye(part,...anchor(part),...partPos(part),lid);
-    }
+    parts.filter(p=>p.kind==='eye').forEach((part,i)=>drawEye(part,i,...anchor(part),...partPos(part),lid,now));
   }
 
   function loop(now) {
@@ -546,10 +780,43 @@ export function vexLab(reduced) {
     if (W) {
       // Substeps keep fast throws from tunnelling through the walls.
       for (let k=0;k<4;k++) step(dt/4,now);
+      kickX=kickY=0;
+      dizzy=Math.max(0,dizzy-.006*dt);
       stepFlecks(dt);
       draw(now);
     }
     frame=requestAnimationFrame(loop);
+  }
+
+  // Phone sensors. Tilt turns gravity; a shake throws him the other way, as anything loose
+  // inside a shaken box would go.
+  const turn=()=>((screen.orientation?.angle ?? window.orientation ?? 0)*Math.PI/180);
+  function toScreen(x,y) {
+    const a=turn(), c=Math.cos(a), s=Math.sin(a);
+    return [x*c+y*s,-x*s+y*c];
+  }
+  function onTilt(event) {
+    if (event.beta==null || event.gamma==null) return;
+    const b=event.beta*Math.PI/180, g=event.gamma*Math.PI/180;
+    // Gravity seen in the screen's own plane: full when upright, nearly gone when flat.
+    const [sx,sy]=toScreen(Math.sin(g)*Math.cos(b),Math.sin(b));
+    gx+=(sx-gx)*.25; gy+=(sy-gy)*.25;
+    if (Math.hypot(gx,gy)>.35) upright=Math.atan2(-gx,gy);
+  }
+  function onShake(event) {
+    const a=event.acceleration;
+    if (a?.x==null) return;
+    // Device x points right and y points up the screen; ours points down.
+    let [sx,sy]=toScreen(a.x,-a.y);
+    const size=Math.hypot(sx,sy);
+    if (size<2.2) return;
+    const k=Math.min(size,40)/size*.55;
+    kickX-=sx*k; kickY-=sy*k;
+    dizzy=Math.min(1.4,dizzy+size*.002);
+  }
+  if (coarse()) {
+    addEventListener('deviceorientation',onTilt);
+    addEventListener('devicemotion',onShake);
   }
 
   function local(event) {
@@ -557,38 +824,58 @@ export function vexLab(reduced) {
     return {x:event.clientX-box.left,y:event.clientY-box.top,inside:true};
   }
   bodyCanvas.addEventListener('pointerdown',event=>{
-    if (!event.isPrimary) return;
     pointer=local(event);
+    if (grabs.size>=2) return;
     const hit=hitTest(pointer.x,pointer.y);
-    grab=hit;
     if (!hit) return;
+    // A second finger may stretch another part, but the drop is carried by one hand.
+    if (hit.type==='body' && grabs.size) return;
+    if ([...grabs.values()].some(g=>g.type==='body')) return;
     event.preventDefault();
     try { bodyCanvas.setPointerCapture(event.pointerId); } catch {}
     root.classList.add('grabbing','touched');
-    grab.down={x:pointer.x,y:pointer.y,time:performance.now()};
+    hit.x=pointer.x; hit.y=pointer.y;
+    hit.down={x:pointer.x,y:pointer.y,time:performance.now()};
+    grabs.set(event.pointerId,hit);
+    buzz(6);
+    askMotion();
+    slime.squelch(pan(pointer.x));
   });
   bodyCanvas.addEventListener('pointermove',event=>{
-    if (!event.isPrimary) return;
     pointer=local(event);
-    if (!grab) root.classList.toggle('can-grab',!!hitTest(pointer.x,pointer.y));
+    const g=grabs.get(event.pointerId);
+    if (g) {
+      g.x=pointer.x; g.y=pointer.y;
+      // A sticky creak while a part or the rim is being drawn out.
+      if (g.type!=='body') {
+        const pull=g.type==='pinch'?Math.hypot(g.dx||0,g.dy||0):Math.hypot(g.part.dx,g.part.dy);
+        if (pull>R*.4 && Math.hypot(event.movementX||0,event.movementY||0)>3) slime.stretch(clamp(pull/(R*3),0,1),pan(g.x));
+      }
+    }
+    else if (!grabs.size) root.classList.toggle('can-grab',!!hitTest(pointer.x,pointer.y));
   });
-  function release() {
-    if (!grab) return;
-    const held=performance.now()-grab.down.time;
-    const moved=Math.hypot(pointer.x-grab.down.x,pointer.y-grab.down.y);
-    const was=grab;
-    grab=null;
-    root.classList.remove('grabbing');
+  function release(event) {
+    askMotion();
+    const g=grabs.get(event.pointerId);
+    if (!g) return;
+    grabs.delete(event.pointerId);
+    if (!grabs.size) root.classList.remove('grabbing');
+    const held=performance.now()-g.down.time;
+    const moved=Math.hypot(g.x-g.down.x,g.y-g.down.y);
     if (moved<8 && held<260) { tap(); return; }
-    if (was.type==='pinch') {
+    // The spot he was held at snaps back in; inward, so it never kicks off a surface.
+    ripple(g.x,g.y,-.06);
+    const pull=g.type==='pinch'?Math.hypot(g.dx||0,g.dy||0):g.type==='part'?Math.hypot(g.part.dx,g.part.dy):0;
+    slime.snap(clamp(pull/(R*3),0,1),pan(g.x));
+    if (g.type==='pinch' && g.w) {
       // Let go gently: the stretched part springs back with a wobble, not a whip.
-      weights(was.index).forEach((w,i)=>{ pts[i].vx*=1-.7*w; pts[i].vy*=1-.7*w; });
+      g.w.forEach((w,i)=>{ pts[i].vx*=1-.7*w; pts[i].vy*=1-.7*w; });
     }
   }
   bodyCanvas.addEventListener('pointerup',release);
   bodyCanvas.addEventListener('pointercancel',release);
-  bodyCanvas.addEventListener('pointerleave',()=>{ if (!grab && pointer) pointer.inside=false; });
-  root.querySelector('.vex-clean').addEventListener('click',()=>paint.clearRect(0,0,W,H));
+  bodyCanvas.addEventListener('pointerleave',()=>{ if (!grabs.size && pointer) pointer.inside=false; });
+  root.querySelector('.vex-clean').addEventListener('click',()=>{ askMotion(); paint.clearRect(0,0,W,H); });
 
   const observer=new ResizeObserver(resize);
   observer.observe(root);
@@ -597,6 +884,8 @@ export function vexLab(reduced) {
     cancelAnimationFrame(frame);
     observer.disconnect();
     clearTimeout(tapTimer);
+    removeEventListener('deviceorientation',onTilt);
+    removeEventListener('devicemotion',onShake);
   }
   // launch: where a Vex thrown from another page enters, in viewport pixels per frame.
   function start(launch) {
@@ -604,7 +893,8 @@ export function vexLab(reduced) {
     if (!W) return;
     if (launch) {
       root.classList.add('touched');
-      place(clamp(launch.x,R*1.3,W-R*1.3),clamp(launch.y,R*1.3,floorY()),clamp(launch.vx,-45,45),clamp(launch.vy,-45,45));
+      const b=bounds(0);
+      place(clamp(launch.x,b.x0,b.x1),clamp(launch.y,b.y0,b.y1),clamp(launch.vx,-45,45),clamp(launch.vy,-45,45));
     } else place(W/2,floorY());
     draw(performance.now());
     lastTime=0;
@@ -616,5 +906,6 @@ export function vexLab(reduced) {
     const box=bodyCanvas.getBoundingClientRect();
     return {x:box.left+cx,y:box.top+cy,bw:R*2.36};
   };
+  void reduced;
   return {root,start,destroy};
 }

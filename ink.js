@@ -1,4 +1,5 @@
 import { vexTaps } from './burst.js';
+import { askMotion } from './vexlab.js';
 
 const black = '#111';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -234,6 +235,8 @@ function flingable(handle,sprite,centre,onFling,taps) {
     press=null;
     sprite.style.transform='';
     if (!was.moving) return;
+    // The throw is a tap, the one moment iOS lets the page ask for the motion sensors.
+    askMotion();
     justThrown=true;
     setTimeout(()=>justThrown=false,0);
     const dx=event.clientX-was.x, dy=event.clientY-was.y;
