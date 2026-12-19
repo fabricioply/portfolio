@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
     <title>Bug Shooter · Fabricio Dias</title>
-    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="icon" type="image/png" href="favicon.png?v=pingo">
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -147,7 +147,7 @@
     </style>
 </head>
 <body>
-    <a href="index.html" id="exit-link">← Portfólio</a>
+    <a href="index.html#arcade" id="exit-link">Portfólio</a>
     <button id="pause-btn">II</button>
 
     <div id="ui">
@@ -184,13 +184,13 @@
             <div><b>Vidas</b>3 corações, +1 a cada level up</div>
         </div>
         <button id="start-btn">INICIAR</button>
-        <a href="index.html" class="back-link">← Voltar ao portfólio</a>
+        <a href="index.html#arcade" class="back-link">Voltar ao portfólio</a>
     </div>
 
     <div id="pause-overlay">
         <h2 style="font-family:var(--display);font-size:26px;margin:0 0 20px">PAUSADO</h2>
         <button id="resume-btn">CONTINUAR</button>
-        <a href="index.html" class="back-link">← Sair para o portfólio</a>
+        <a href="index.html#arcade" class="back-link">Sair para o portfólio</a>
     </div>
 
     <div id="upgrade-modal">
@@ -208,7 +208,7 @@
         <button id="leaderboard-submit" class="leaderboard-submit" disabled>SALVAR</button>
         <button onclick="restartGame()">REBOOT</button>
         <br>
-        <a href="index.html" class="back-link">← Voltar ao portfólio</a>
+        <a href="index.html#arcade" class="back-link">Voltar ao portfólio</a>
     </div>
 
     <canvas id="gameCanvas"></canvas>

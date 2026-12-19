@@ -8,75 +8,87 @@
     content="Fabricio Dias Galvão. Desenvolvedor Full-Stack, Mobile e Game. Criador do Swipie. São Paulo, Brasil.">
   <meta name="author" content="Fabricio Dias Galvão">
   <title>Fabricio Dias Galvão · Dev Full-Stack, Mobile e Game</title>
-  <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="icon" type="image/png" href="favicon.png?v=pingo">
+  <link rel="apple-touch-icon" href="favicon.png?v=pingo">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css">
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css" media="print" onload="this.media='all'">
 </head>
 
 <body>
-  <nav class="nav">
-    <ul class="nav-links">
-      <li><a href="#swipie">Swipie</a></li>
-      <li><a href="#arcade">Arcade</a></li>
-      <li><a href="#trajetoria">Trajetória</a></li>
-      <li><a href="#projetos">Projetos</a></li>
-      <li><a href="#hardware">Hardware</a></li>
-      <li><a href="#contato">Contato</a></li>
-    </ul>
-    <button class="nav-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
-  </nav>
-
-  <!-- HERO -->
-  <section class="hero" id="hero">
-    <div class="wrap">
-      <div class="hero-status"><span class="dot"></span> São Paulo, Brasil · disponível para novos projetos</div>
-      <h1>Eu conserto o que quebra. Construo o que <span class="accent">funciona</span>.</h1>
-      <p class="hero-typed"><span id="typed"></span><span class="cursor">_</span></p>
-      <div class="hero-cta">
-        <a href="#swipie" class="btn btn-fill">Conhecer o Swipie</a>
-        <a href="https://wa.me/5511959377959" target="_blank" rel="noopener" class="btn btn-ghost">
-          <svg viewBox="0 0 448 512" fill="currentColor">
-            <path
-              d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6z" />
-          </svg>
-          WhatsApp
-        </a>
-        <a href="#arcade" class="btn btn-ghost">Jogar Bug Shooter</a>
+  <main id="gallery">
+    <header class="mast">
+      <a class="signature" href="#hero"><b>fg.</b><h1>Fabricio Galvão<small>Desenvolvedor full-stack</small></h1></a>
+      <nav aria-label="Portfólio">
+        <a href="#catalogo">Projetos</a>
+        <a href="#trajetoria">Sobre</a>
+        <a href="#laboratorio">Laboratório</a>
+        <a href="#contato">Contato</a>
+      </nav>
+      <button class="compact" aria-expanded="false">Menu ☰</button>
+    </header>
+    <div class="exhibit" aria-label="Projetos em destaque">
+      <div class="reel">
+        <div class="perch">
+          <canvas class="splash" width="1440" height="980" aria-hidden="true"></canvas>
+          <button class="sprite" aria-label="Pingo, sorteie um projeto"><canvas width="560" height="400"></canvas></button>
+        </div>
       </div>
-      <div class="hero-meta">
-        <div class="hero-meta-item"><strong>13</strong>anos quando abri o primeiro PC</div>
-        <div class="hero-meta-item"><strong>4+</strong>anos de experiência profissional</div>
-        <div class="hero-meta-item"><strong>1</strong>produto próprio em produção</div>
+      <div class="caption">
+        <div aria-live="polite">
+          <a class="work-title"></a>
+          <p></p>
+        </div>
       </div>
     </div>
-  </section>
-
-  <!-- SWIPIE (flagship, first) -->
-  <section id="swipie">
+    <div class="rail">
+      <div class="pager" role="group" aria-label="Navegação dos projetos">
+        <button class="previous" aria-label="Projeto anterior">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>
+        </button>
+        <div class="ticks"></div>
+        <button class="next" aria-label="Próximo projeto">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg>
+        </button>
+      </div>
+      <a href="#catalogo" class="all-work"><i></i>Ver todos</a>
+    </div>
+  </main>
+  <dialog id="viewer">
+    <header>
+      <a href="#hero" class="back">Galeria</a>
+      <button class="close" aria-label="Fechar">×</button>
+    </header>
+    <div class="sheet"></div>
+    <button class="pet-hit" aria-label="Brincar com o Pingo"></button>
+    <canvas class="wanderer" width="400" height="360" aria-hidden="true"></canvas>
+  </dialog>
+  <!-- PROJETOS -->
+  <section id="projetos">
     <div class="wrap">
-      <div class="swipie-grid fade-in">
-        <div>
-          <div class="swipie-badges">
-            <span class="sbadge live">Google Play</span>
-            <span class="sbadge live">App Store</span>
+      <h2 class="h-plain">Experimentos</h2>
+      <div class="proj-list">
+        <div class="proj-row">
+          <div>
+            <h3>Vexel GameOps</h3>
+            <span class="proj-status">Congelado</span>
           </div>
-          <h2 class="h-plain">Swipie: um Tinder de filmes</h2>
-          <p>Sabe aquela briga pra escolher filme? O Swipie resolve isso. Crie uma party, chame o grupo, e dê swipe
-            nos filmes. Quando todo mundo curtir o mesmo, é match.</p>
-          <p>Roleta pra quando a indecisão bater, feed social pra ver o que os amigos estão assistindo, tudo em tempo
-            real com Socket.io. Já disponível na Google Play e na App Store. É o maior projeto que já sustentei do
-            zero até produção.</p>
-          <div class="swipie-stack">
-            <span>TypeScript</span><span>React</span><span>Vite</span><span>Tailwind</span><span>Node.js</span>
-            <span>Express</span><span>Socket.io</span><span>MongoDB</span><span>Firebase</span><span>Capacitor</span>
-            <span>Stripe</span><span>Docker</span>
+          <div>
+            <p>Plataforma GameOps para equipes de desenvolvimento de jogos: tarefas, concept arts, modelos 3D,
+              história e votações. Pausado por falta de tempo, mas o quadro de tarefas real ainda existe.</p>
+            <div class="proj-tags"><span>Web App</span><span>GameOps</span><span>Gerenciamento</span></div>
           </div>
-          <a href="https://swipie.com.br" target="_blank" rel="noopener" class="btn btn-fill">Abrir o Swipie</a>
         </div>
-        <div>
-          <div class="swipe-stage" id="swipe-deck"></div>
-          <p class="swipe-hint">arraste os cards para os lados</p>
+        <div class="proj-row">
+          <div>
+            <h3>Plugins de Minecraft</h3>
+            <span class="proj-status">Completo</span>
+          </div>
+          <div>
+            <p>Uma dupla de plugins Bukkit que ainda roda: AuthPlugin cuida de login e registro de contas, e
+              DiscordChat sincroniza o chat do servidor com um canal do Discord nos dois sentidos.</p>
+            <div class="proj-tags"><span>Java</span><span>Bukkit API</span><span>Discord API</span></div>
+          </div>
         </div>
       </div>
     </div>
@@ -85,10 +97,10 @@
   <!-- ARCADE -->
   <section id="arcade">
     <div class="wrap">
-      <h2 class="h-plain fade-in">Arcade: Bug Shooter</h2>
-      <p class="lede fade-in">Um twin-stick shooter em Canvas puro, sem framework nenhum. Você é o dev, os bugs são
+      <h2 class="h-plain">Bug Shooter</h2>
+      <p class="lede">Um twin-stick shooter em Canvas puro, sem framework nenhum. Você é o dev, os bugs são
         literais, e cada upgrade tem nome de coisa que qualquer time de operações reconhece de cara.</p>
-      <div class="arcade-panel fade-in">
+      <div class="arcade-panel">
         <div class="arcade-info">
           <h3>Sobreviva às ondas. Suba de nível. Escolha upgrades.</h3>
           <p>Mova com WASD, mire com o mouse, atire e não deixe os bugs chegarem em você. No celular, dois
@@ -118,436 +130,90 @@
     </div>
   </section>
 
-  <!-- TRAJETÓRIA -->
-  <section id="trajetoria">
+  <section id="trajetoria" aria-label="Sobre Fabricio">
     <div class="wrap">
-      <h2 class="h-plain fade-in">Trajetória</h2>
-      <p class="lede fade-in">Do hardware ao código. Clique em qualquer commit para expandir.</p>
-      <div class="gitlog fade-in">
-        <div class="gitlog-bar">
-          <span class="gdot g1"></span><span class="gdot g2"></span><span class="gdot g3"></span>
-          <span>~/carreira (main)</span>
-        </div>
-
-        <div class="gitlog-entry">
-          <div class="gitlog-head">
-            <span class="gitlog-hash">f4c8a92</span>
-            <div>
-              <div class="gitlog-role">Consultor de Desenvolvimento PJ<span class="gitlog-tag">atual</span></div>
-              <div class="gitlog-company">Digihub · alocado na Johnson &amp; Johnson</div>
-            </div>
-            <span class="gitlog-date">jun 2026 até hoje</span>
+      <div class="bio">
+        <button type="button" class="portrait" aria-label="Foto de Fabricio em cores" aria-pressed="false">
+          <img src="work/fabricio.webp" alt="Fabricio Galvão sorrindo ao pôr do sol" width="640" height="640">
+        </button>
+        <div class="intro-text">
+          <p class="byline">Desenvolvedor full-stack · São Paulo, Brasil</p>
+          <h2>Fabricio Galvão</h2>
+          <p>Aos 13 anos, eu abria os computadores da família e dos vizinhos pra entender como funcionavam. Foi assim que comecei a trabalhar com tecnologia.</p>
+          <p>Hoje, desenvolvo sistemas para empresas e crio meus próprios aplicativos. Gosto de pegar uma pergunta simples e transformar a resposta em uma experiência interativa. Foi o que fiz com o <a href="#swipie">Swipie</a> e o <a href="#games">Swipie Games</a>, que ajudam amigos a decidir o que assistir ou jogar.</p>
+          <p>No <a href="#zestalo">Zestalo</a>, a pergunta é outra. Que drink dá pra fazer com os ingredientes que você tem em casa?</p>
+          <div class="bio-links">
+            <a href="#experiencia">Minha trajetória</a>
+            <a href="#contato">Contato</a>
+            <a href="https://github.com/fabricioply" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://linkedin.com/in/fabricio-dias-galvao" target="_blank" rel="noopener">LinkedIn</a>
           </div>
-          <div class="gitlog-body">Atuo como consultor PJ pela Digihub, alocado no time que desenvolve a plataforma
-            Lecom para a Johnson &amp; Johnson. Foco em desenvolvimento e sustentação da plataforma no dia a dia do
-            cliente.</div>
-        </div>
-
-        <div class="gitlog-entry">
-          <div class="gitlog-head">
-            <span class="gitlog-hash">a3f9c21</span>
-            <div>
-              <div class="gitlog-role">Analista de Desenvolvimento I</div>
-              <div class="gitlog-company">Alper Seguros · remoto</div>
-            </div>
-            <span class="gitlog-date">jan 2024 a mai 2026</span>
-          </div>
-          <div class="gitlog-body">Sustentação e desenvolvimento em PHP. Automações em Python que cortaram trabalho
-            manual da equipe. QA do projeto VC+ Seguro. Suporte com Python e Vue.js. Sustentação da plataforma Alper
-            Cargo. Aqui virei dev de verdade.</div>
-        </div>
-
-        <div class="gitlog-entry">
-          <div class="gitlog-head">
-            <span class="gitlog-hash">7b1e84d</span>
-            <div>
-              <div class="gitlog-role">Analista de Sistemas</div>
-              <div class="gitlog-company">TRR Seguros · São Paulo, SP</div>
-            </div>
-            <span class="gitlog-date">jan 2024</span>
-          </div>
-          <div class="gitlog-body">Promovido a analista. Gerenciamento de Active Directory e manutenção avançada de
-            hardware, regravação de BIOS, reparos eletrônicos e gestão de rede corporativa.</div>
-        </div>
-
-        <div class="gitlog-entry">
-          <div class="gitlog-head">
-            <span class="gitlog-hash">2c9a63f</span>
-            <div>
-              <div class="gitlog-role">Estagiário de TI</div>
-              <div class="gitlog-company">TRR Seguros · São Paulo, SP</div>
-            </div>
-            <span class="gitlog-date">set 2022 a jan 2024</span>
-          </div>
-          <div class="gitlog-body">Administração de sistemas e infraestrutura via Controlador de Domínio.
-            Diagnóstico e reparo de equipamentos em ambiente corporativo. Aqui aprendi a lidar com pressão e SLA de
-            verdade.</div>
-        </div>
-
-        <div class="gitlog-entry">
-          <div class="gitlog-head">
-            <span class="gitlog-hash">e08d715</span>
-            <div>
-              <div class="gitlog-role">Técnico de TI</div>
-              <div class="gitlog-company">Teclabel Soluções Industriais · São Paulo, SP</div>
-            </div>
-            <span class="gitlog-date">nov 2021 a abr 2022</span>
-          </div>
-          <div class="gitlog-body">Instalação e configuração de hardware e software em ambiente industrial.
-            Aplicação de diretrizes de conformidade com RGPD. Primeiro emprego formal na área, saí do hobby pro
-            mercado.</div>
-        </div>
-
-        <div class="gitlog-entry">
-          <div class="gitlog-head">
-            <span class="gitlog-hash">5f4b230</span>
-            <div>
-              <div class="gitlog-role">Análise e Desenvolvimento de Sistemas<span class="gitlog-tag">graduação</span>
-              </div>
-              <div class="gitlog-company">UniFECAF</div>
-            </div>
-            <span class="gitlog-date">2021 a 2023</span>
-          </div>
-          <div class="gitlog-body">Graduação completa em ADS. Base sólida em lógica, estrutura de dados, banco de
-            dados e engenharia de software.</div>
-        </div>
-
-        <div class="gitlog-entry">
-          <div class="gitlog-head">
-            <span class="gitlog-hash">0000001</span>
-            <div>
-              <div class="gitlog-role">init: primeiro contato com tecnologia</div>
-              <div class="gitlog-company">autodidata</div>
-            </div>
-            <span class="gitlog-date">2012, 13 anos</span>
-          </div>
-          <div class="gitlog-body">Comecei fuçando computadores: montando, desmontando, formatando as máquinas da
-            família e dos vizinhos. Foi aí que nasceu a curiosidade por entender como as coisas funcionam por
-            dentro.</div>
         </div>
       </div>
+
+      <div class="career" id="experiencia">
+        <h3>Trajetória</h3>
+        <ol>
+          <li>
+            <span>Jun 2026 — hoje</span>
+            <div>
+              <h4>Digihub <em>Atual</em></h4>
+              <strong>Consultor de desenvolvimento · Johnson &amp; Johnson</strong>
+              <p>Faço parte da equipe que desenvolve e mantém a plataforma Lecom para a Johnson &amp; Johnson.</p>
+            </div>
+          </li>
+          <li>
+            <span>Jan 2024 — mai 2026</span>
+            <div>
+              <h4>Alper Seguros</h4>
+              <strong>Analista de Desenvolvimento I</strong>
+              <p>Automatizei tarefas em Python para reduzir o trabalho manual da equipe. Desenvolvi e mantive sistemas em PHP, dei suporte à plataforma Alper Cargo e testei o VC+ Seguro.</p>
+            </div>
+          </li>
+          <li>
+            <span>Set 2022 — jan 2024</span>
+            <div>
+              <h4>TRR Seguros</h4>
+              <strong>Estagiário de TI → Analista de Sistemas</strong>
+              <p>Comecei no suporte à infraestrutura, diagnosticando falhas e reparando equipamentos. Em janeiro de 2024, fui promovido a analista e passei a administrar a rede corporativa e o Active Directory.</p>
+            </div>
+          </li>
+          <li>
+            <span>Nov 2021 — abr 2022</span>
+            <div>
+              <h4>Teclabel Soluções Industriais</h4>
+              <strong>Técnico de TI</strong>
+              <p>No meu primeiro emprego na área, instalei e configurei equipamentos e programas em ambiente industrial.</p>
+            </div>
+          </li>
+          <li>
+            <span>2021 — 2023</span>
+            <div>
+              <h4>UniFECAF</h4>
+              <strong>Graduação em Análise e Desenvolvimento de Sistemas</strong>
+              <p>Estudei estruturas de dados, bancos de dados e engenharia de software enquanto começava a trabalhar com TI.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="tools">
+        <h3>Tecnologias</h3>
+        <dl>
+          <dt>Web e mobile</dt><dd>TypeScript, JavaScript, React, Vue.js, Tailwind CSS, Capacitor e WordPress</dd>
+          <dt>APIs e automação</dt><dd>Node.js, Express, Socket.io, Rust, Python, PHP e Java</dd>
+          <dt>Dados e infraestrutura</dt><dd>PostgreSQL, MongoDB, Firebase, Docker e Google Cloud</dd>
+        </dl>
+      </div>
+      <a class="studio-link" href="https://vexel.work" target="_blank" rel="noopener">Conheça a VexelStudios</a>
     </div>
   </section>
-
-  <!-- PROJETOS -->
-  <section id="projetos">
-    <div class="wrap">
-      <h2 class="h-plain fade-in">Outros projetos</h2>
-      <p class="lede fade-in">Coisas menores que também construí, fora do trabalho principal.</p>
-      <div class="proj-list fade-in">
-        <div class="proj-row">
-          <div>
-            <h3>Vexel</h3>
-            <span class="proj-status">Congelado</span>
-          </div>
-          <div>
-            <p>Plataforma GameOps para equipes de desenvolvimento de jogos: tarefas, concept arts, modelos 3D,
-              história e votações. Pausado por falta de tempo, mas o quadro de tarefas real ainda existe.</p>
-            <div class="proj-tags"><span>Web App</span><span>GameOps</span><span>Gerenciamento</span></div>
-          </div>
-        </div>
-        <div class="proj-row">
-          <div>
-            <h3>MGC Representações</h3>
-            <span class="proj-status live">No ar</span>
-          </div>
-          <div>
-            <p>Site institucional pra um cliente real que já vinha de WordPress e queria continuar nele. Entreguei
-              dentro dessa limitação: tema custom, responsivo, catálogo de cinco marcas industriais.</p>
-            <div class="proj-tags"><span>PHP</span><span>WordPress</span><span>Tema custom</span></div>
-            <a href="https://mgcrepresentacoes.com.br" target="_blank" rel="noopener" class="proj-link">Ver o site
-              →</a>
-          </div>
-        </div>
-        <div class="proj-row">
-          <div>
-            <h3>Plugins de Minecraft</h3>
-            <span class="proj-status">Completo</span>
-          </div>
-          <div>
-            <p>Uma dupla de plugins Bukkit que ainda roda: AuthPlugin cuida de login e registro de contas, e
-              DiscordChat sincroniza o chat do servidor com um canal do Discord nos dois sentidos.</p>
-            <div class="proj-tags"><span>Java</span><span>Bukkit API</span><span>Discord API</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- HARDWARE -->
-  <section id="hardware">
-    <div class="wrap">
-      <h2 class="h-plain fade-in">Manutenção de hardware</h2>
-      <p class="lede fade-in">Antes do código veio o ferro. Arraste cada peça até o encaixe (ou clique na
-        habilidade correspondente) pra montar o PC e ligá-lo.</p>
-      <div class="hw-grid fade-in">
-        <div class="hw-pc-wrap">
-          <div class="hw-pc" id="hw-pc">
-            <div class="hw-layer hw-case" data-part="case">
-              <svg viewBox="0 0 280 400" fill="none">
-                <rect x="10" y="10" width="260" height="380" rx="12" stroke="rgba(237,233,227,.25)" stroke-width="2"
-                  fill="rgba(237,233,227,.015)" />
-                <rect x="20" y="20" width="240" height="250" rx="6" stroke="rgba(237,233,227,.1)" stroke-width="1"
-                  fill="none" />
-                <circle cx="140" cy="350" r="18" stroke="rgba(237,233,227,.15)" stroke-width="1" fill="none" />
-                <line x1="122" y1="350" x2="158" y2="350" stroke="rgba(237,233,227,.1)" stroke-width="1" />
-                <rect x="230" y="290" width="20" height="60" rx="3" stroke="rgba(237,233,227,.1)" stroke-width="1"
-                  fill="none" />
-              </svg>
-            </div>
-            <div class="hw-layer hw-mb" data-part="mb">
-              <svg viewBox="0 0 220 220" fill="none">
-                <rect x="5" y="5" width="210" height="210" rx="4" fill="rgba(111,174,130,.08)"
-                  stroke="rgba(111,174,130,.4)" stroke-width="1.5" />
-                <line x1="30" y1="110" x2="190" y2="110" stroke="rgba(111,174,130,.15)" stroke-width=".5" />
-                <line x1="110" y1="30" x2="110" y2="190" stroke="rgba(111,174,130,.15)" stroke-width=".5" />
-                <rect x="80" y="160" width="60" height="20" rx="2" stroke="rgba(111,174,130,.2)" stroke-width="1"
-                  fill="none" />
-              </svg>
-            </div>
-            <div class="hw-layer hw-cpu" data-part="cpu">
-              <svg viewBox="0 0 60 60" fill="none">
-                <rect x="6" y="6" width="48" height="48" rx="4" fill="rgba(237,233,227,.15)"
-                  stroke="rgba(237,233,227,.4)" stroke-width="1.5" />
-                <rect x="16" y="16" width="28" height="28" rx="2" fill="rgba(237,233,227,.1)" />
-              </svg>
-            </div>
-            <div class="hw-layer hw-ram" data-part="ram">
-              <svg viewBox="0 0 130 26" fill="none">
-                <rect x="2" y="2" width="126" height="22" rx="2" fill="rgba(122,156,199,.1)"
-                  stroke="rgba(122,156,199,.4)" stroke-width="1" />
-                <rect x="10" y="6" width="7" height="13" rx="1" fill="rgba(122,156,199,.25)" />
-                <rect x="22" y="6" width="7" height="13" rx="1" fill="rgba(122,156,199,.25)" />
-                <rect x="34" y="6" width="7" height="13" rx="1" fill="rgba(122,156,199,.25)" />
-                <rect x="66" y="6" width="7" height="13" rx="1" fill="rgba(122,156,199,.25)" />
-                <rect x="78" y="6" width="7" height="13" rx="1" fill="rgba(122,156,199,.25)" />
-                <rect x="90" y="6" width="7" height="13" rx="1" fill="rgba(122,156,199,.25)" />
-              </svg>
-            </div>
-            <div class="hw-layer hw-gpu" data-part="gpu">
-              <svg viewBox="0 0 220 66" fill="none">
-                <rect x="2" y="2" width="216" height="62" rx="4" fill="rgba(198,138,61,.08)"
-                  stroke="rgba(198,138,61,.4)" stroke-width="1.5" />
-                <rect x="12" y="12" width="40" height="40" rx="2" fill="rgba(198,138,61,.15)" />
-                <rect x="60" y="12" width="40" height="40" rx="2" fill="rgba(198,138,61,.15)" />
-                <rect x="112" y="10" width="96" height="8" rx="2" fill="rgba(198,138,61,.1)" />
-                <rect x="112" y="26" width="96" height="8" rx="2" fill="rgba(198,138,61,.1)" />
-                <rect x="112" y="42" width="70" height="8" rx="2" fill="rgba(198,138,61,.1)" />
-              </svg>
-            </div>
-            <div class="hw-layer hw-ssd" data-part="ssd">
-              <svg viewBox="0 0 62 44" fill="none">
-                <rect x="2" y="2" width="58" height="40" rx="4" fill="rgba(158,133,181,.1)"
-                  stroke="rgba(158,133,181,.4)" stroke-width="1.5" />
-                <rect x="8" y="8" width="26" height="18" rx="2" fill="rgba(158,133,181,.15)" />
-                <text x="8" y="36" fill="rgba(158,133,181,.6)" font-size="7" font-family="monospace">SSD</text>
-              </svg>
-            </div>
-            <div class="hw-layer hw-psu" data-part="psu">
-              <svg viewBox="0 0 200 62" fill="none">
-                <rect x="2" y="2" width="196" height="58" rx="4" fill="rgba(193,120,106,.08)"
-                  stroke="rgba(193,120,106,.35)" stroke-width="1.5" />
-                <circle cx="35" cy="31" r="18" stroke="rgba(193,120,106,.3)" stroke-width="1" fill="none" />
-                <rect x="76" y="14" width="42" height="8" rx="2" fill="rgba(193,120,106,.12)" />
-                <rect x="76" y="27" width="62" height="8" rx="2" fill="rgba(193,120,106,.12)" />
-                <rect x="76" y="40" width="32" height="8" rx="2" fill="rgba(193,120,106,.12)" />
-                <text x="140" y="35" fill="rgba(193,120,106,.4)" font-size="9" font-family="monospace">750W</text>
-              </svg>
-            </div>
-
-            <div class="hw-screen" id="hw-screen">
-              <div class="hw-bios" id="hw-bios">
-                <div class="bios-header">American Megatrends BIOS v2.61</div>
-                <div class="hw-boot-line" data-delay="200">CPU: Intel Core i7-4770K @ 3.50GHz</div>
-                <div class="hw-boot-line" data-delay="500">Memory Test: 16384 MB OK</div>
-                <div class="hw-boot-line" data-delay="900">SSD Primary: 500GB detectado</div>
-                <div class="hw-boot-line" data-delay="1200">GPU: NVIDIA GeForce GTX 1070</div>
-                <div class="hw-boot-line" data-delay="1550">USB: 3 dispositivos encontrados</div>
-                <div class="hw-boot-line ok" data-delay="1950">All systems passed.</div>
-                <div class="hw-boot-line ok" data-delay="2250">Booting from SSD...</div>
-              </div>
-              <div class="hw-xp-load" id="hw-xp-load">
-                <div class="xp-flag">
-                  <div class="xp-flag-block xp-r"></div>
-                  <div class="xp-flag-block xp-g"></div>
-                  <div class="xp-flag-block xp-b"></div>
-                  <div class="xp-flag-block xp-y"></div>
-                </div>
-                <div class="xp-title">Microsoft Windows<em>XP</em></div>
-                <div class="xp-loader">
-                  <div class="xp-loader-blocks"><span></span><span></span><span></span></div>
-                </div>
-              </div>
-              <div class="hw-xp-desktop" id="hw-xp-desktop">
-                <div class="xp-icons">
-                  <div class="xp-icon">
-                    <div class="xp-icon-img"></div>
-                    <span>Meu PC</span>
-                  </div>
-                  <div class="xp-icon">
-                    <div class="xp-icon-img"></div>
-                    <span>Portfolio</span>
-                  </div>
-                </div>
-                <div class="xp-taskbar">
-                  <div class="xp-start"><span class="xp-start-flag"></span>iniciar</div>
-                  <span class="xp-tray-time" id="xp-clock">15:34</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="hw-skills">
-          <div class="hw-skill" data-target="case">
-            <div class="hw-skill-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <rect x="4" y="2" width="16" height="20" rx="2" />
-                <line x1="4" y1="18" x2="20" y2="18" />
-              </svg>
-            </div>
-            <div class="hw-skill-info">
-              <h4>Gabinete e montagem</h4>
-              <p>Montagem e desmontagem completa de desktops, organização de cabeamento e gestão de ventilação.</p>
-            </div>
-            <div class="hw-skill-check"></div>
-          </div>
-          <div class="hw-skill" data-target="mb">
-            <div class="hw-skill-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <rect x="3" y="3" width="18" height="18" rx="1" />
-                <circle cx="7" cy="7" r="1.5" /><circle cx="17" cy="7" r="1.5" />
-                <circle cx="7" cy="17" r="1.5" /><circle cx="17" cy="17" r="1.5" />
-              </svg>
-            </div>
-            <div class="hw-skill-info">
-              <h4>Placa-mãe e BIOS</h4>
-              <p>Regravação de BIOS, diagnóstico de curtos, troca de capacitores e configuração de chipsets.</p>
-            </div>
-            <div class="hw-skill-check"></div>
-          </div>
-          <div class="hw-skill" data-target="cpu">
-            <div class="hw-skill-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <rect x="6" y="6" width="12" height="12" rx="1" /><rect x="9" y="9" width="6" height="6" />
-              </svg>
-            </div>
-            <div class="hw-skill-info">
-              <h4>Processador</h4>
-              <p>Aplicação de pasta térmica, instalação de coolers e troubleshooting de superaquecimento.</p>
-            </div>
-            <div class="hw-skill-check"></div>
-          </div>
-          <div class="hw-skill" data-target="ram">
-            <div class="hw-skill-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <rect x="2" y="8" width="20" height="8" rx="1" /><line x1="6" y1="16" x2="6" y2="18" />
-                <line x1="12" y1="16" x2="12" y2="18" /><line x1="18" y1="16" x2="18" y2="18" />
-              </svg>
-            </div>
-            <div class="hw-skill-info">
-              <h4>Memória RAM</h4>
-              <p>Diagnóstico com MemTest, configuração de dual-channel e troubleshooting de blue screen.</p>
-            </div>
-            <div class="hw-skill-check"></div>
-          </div>
-          <div class="hw-skill" data-target="gpu">
-            <div class="hw-skill-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <rect x="2" y="6" width="20" height="12" rx="2" /><rect x="5" y="9" width="5" height="6" rx="1" />
-                <rect x="12" y="9" width="5" height="6" rx="1" />
-              </svg>
-            </div>
-            <div class="hw-skill-info">
-              <h4>Placa de vídeo</h4>
-              <p>Instalação, diagnóstico de artefatos gráficos e reparo em nível de componente.</p>
-            </div>
-            <div class="hw-skill-check"></div>
-          </div>
-          <div class="hw-skill" data-target="ssd">
-            <div class="hw-skill-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <rect x="4" y="5" width="16" height="14" rx="2" /><rect x="7" y="8" width="6" height="5" rx="1" />
-              </svg>
-            </div>
-            <div class="hw-skill-info">
-              <h4>Armazenamento</h4>
-              <p>Recuperação de dados, clonagem de discos, setup de RAID e migração HDD para SSD/NVMe.</p>
-            </div>
-            <div class="hw-skill-check"></div>
-          </div>
-          <div class="hw-skill" data-target="psu">
-            <div class="hw-skill-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="9" cy="12" r="4" />
-              </svg>
-            </div>
-            <div class="hw-skill-info">
-              <h4>Fonte de alimentação</h4>
-              <p>Teste com multímetro, diagnóstico de proteções OCP/OVP e dimensionamento de potência.</p>
-            </div>
-            <div class="hw-skill-check"></div>
-          </div>
-          <div class="hw-progress-bar">
-            <div class="hw-progress-fill" id="hw-fill"></div>
-          </div>
-          <div class="hw-status" id="hw-status">Selecione uma habilidade para montar</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TECH: slim strip, no section chrome -->
-  <div class="wrap">
-    <div class="tech-strip fade-in">
-      <span class="tech-strip-label">Stack</span>
-      <div class="tech-strip-icons">
-        <div class="tech-item"><img
-            src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/typescript/typescript-original.svg"
-            alt="">TypeScript</div>
-        <div class="tech-item"><img
-            src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg"
-            alt="">JavaScript</div>
-        <div class="tech-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg"
-            alt="">Python</div>
-        <div class="tech-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/java/java-original.svg"
-            alt="">Java</div>
-        <div class="tech-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/php/php-original.svg"
-            alt="">PHP</div>
-        <div class="tech-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg"
-            alt="">React</div>
-        <div class="tech-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vuejs/vuejs-original.svg"
-            alt="">Vue.js</div>
-        <div class="tech-item"><img
-            src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/tailwindcss/tailwindcss-original.svg"
-            alt="">Tailwind</div>
-        <div class="tech-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg"
-            alt="">Node.js</div>
-        <div class="tech-item"><img
-            src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/express/express-original.svg" alt="">Express</div>
-        <div class="tech-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mongodb/mongodb-original.svg"
-            alt="">MongoDB</div>
-        <div class="tech-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/firebase/firebase-plain.svg"
-            alt="">Firebase</div>
-        <div class="tech-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg"
-            alt="">Docker</div>
-        <div class="tech-item"><img
-            src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/googlecloud/googlecloud-original.svg"
-            alt="">Google Cloud</div>
-        <div class="tech-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/socketio/socketio-original.svg"
-            alt="">Socket.io</div>
-        <div class="tech-item"><img
-            src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/wordpress/wordpress-plain.svg" alt="">WordPress
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- CONTATO -->
   <section id="contato">
     <div class="wrap">
-      <h2 class="contact-lead fade-in">Bora bater um papo? <a href="mailto:fabriciodgalvao@gmail.com">Me manda uma
+      <h2 class="contact-lead">Bora bater um papo? <a href="mailto:fabriciodgalvao@gmail.com">Me manda uma
           mensagem.</a></h2>
-      <div class="contact-cards fade-in">
+      <div class="contact-cards">
         <a href="https://wa.me/5511959377959" target="_blank" rel="noopener" class="contact-card">
           <svg viewBox="0 0 24 24" fill="currentColor">
             <path
@@ -573,56 +239,7 @@
     </div>
   </section>
 
-  <footer class="footer">
-    <div class="wrap footer-content">
-      <p>© 2026 Fabricio Dias Galvão.</p>
-      <p>Feito à mão em HTML, CSS e JS puro. Sem framework, sem build step.</p>
-    </div>
-  </footer>
-
-  <!-- Fabricio OS: a small working desktop, unlocked once the PC finishes booting -->
-  <div class="os-modal" id="os-modal">
-    <div class="os-screen">
-      <div class="os-desktop" id="os-desktop">
-        <div class="os-icon" data-win="mypc">
-          <div class="os-icon-img os-icon-mypc"><span></span></div>
-          <span class="os-icon-label">Meu computador</span>
-        </div>
-        <div class="os-icon" data-win="portfolio">
-          <div class="os-icon-img os-icon-folder"></div>
-          <span class="os-icon-label">Portfolio</span>
-        </div>
-        <div class="os-icon" data-win="bin">
-          <div class="os-icon-img os-icon-bin"></div>
-          <span class="os-icon-label">Lixeira</span>
-        </div>
-        <div class="os-windows" id="os-windows"></div>
-        <div class="os-shutdown-screen" id="os-shutdown-screen">
-          <p>Microsoft Windows XP</p>
-          <p>É seguro desligar o computador agora.</p>
-        </div>
-      </div>
-      <div class="os-start-menu" id="os-start-menu">
-        <div class="os-start-header">Fabricio Dias Galvão</div>
-        <div class="os-start-items">
-          <button class="os-start-item" data-win="portfolio"><span class="os-start-ico os-icon-folder"></span>Portfolio</button>
-          <button class="os-start-item" data-action="bugshooter"><span class="os-start-ico os-icon-bug"></span>Bug Shooter.exe</button>
-          <button class="os-start-item" data-win="mypc"><span class="os-start-ico os-icon-mypc"><span></span></span>Meu computador</button>
-          <button class="os-start-item" data-win="bin"><span class="os-start-ico os-icon-bin"></span>Lixeira</button>
-        </div>
-        <div class="os-start-footer">
-          <button class="os-start-shutdown" id="os-shutdown-btn">Desligar o computador</button>
-        </div>
-      </div>
-      <div class="os-taskbar">
-        <button class="os-start-btn" id="os-start-btn"><span class="os-start-flag"></span>iniciar</button>
-        <div class="os-task-buttons" id="os-task-buttons"></div>
-        <div class="os-tray"><span id="os-clock">00:00</span></div>
-      </div>
-    </div>
-    <button class="os-exit" id="os-exit" aria-label="Sair do Windows">Sair ×</button>
-  </div>
-
+  <script type="module" src="gallery.js"></script>
   <script src="script.js"></script>
 </body>
 
