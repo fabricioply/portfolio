@@ -60,23 +60,6 @@ p.lede { color: var(--text-dim); max-width: 56ch; font-size: 1rem; margin: 0 0 4
 .btn:hover { transform: translateY(-1px); }
 .btn-fill { background: var(--amber); color: #16110a; border-color: var(--amber); font-weight: 600; }
 .btn-fill:hover { background: var(--paint); }
-/* ---------- arcade: the headline interactive piece ---------- */
-#arcade { border-top: 1px solid var(--border); }
-.arcade-panel { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg-raised); }
-.arcade-info { padding: 44px; display: flex; flex-direction: column; justify-content: center; }
-.arcade-info h3 { font-size: 1.5rem; margin-bottom: 12px; }
-.arcade-info > p { color: var(--text-dim); margin: 0 0 22px; }
-.arcade-upgrades { display: grid; gap: 8px; margin-bottom: 28px; }
-.arcade-upgrade { display: flex; align-items: baseline; gap: 10px; font-size: 13px; }
-.arcade-upgrade .u-name { font-family: var(--mono); color: var(--amber); font-size: 12px; min-width: 128px; }
-.arcade-upgrade .u-desc { color: var(--text-dim); }
-.arcade-preview { position: relative; min-height: 360px; background: var(--bg-inset); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.arcade-preview canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.arcade-play-btn { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 30px; border-radius: 14px; background: rgba(10,11,13,0.7); backdrop-filter: blur(6px); border: 1px solid var(--border-strong); cursor: pointer; transition: transform 0.2s var(--ease), border-color 0.2s; }
-.arcade-play-btn:hover { transform: scale(1.04); border-color: var(--amber); }
-.arcade-play-icon { width: 52px; height: 52px; border-radius: 50%; background: var(--amber); display: flex; align-items: center; justify-content: center; }
-.arcade-play-icon svg { width: 20px; height: 20px; fill: #16110a; margin-left: 3px; }
-.arcade-play-btn span { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; color: var(--text-dim); }
 
 /* ---------- projects: a plain editorial list, no card mosaic ---------- */
 #projetos { border-top: 1px solid var(--border); }
@@ -104,7 +87,6 @@ p.lede { color: var(--text-dim); max-width: 56ch; font-size: 1rem; margin: 0 0 4
 
 /* ---------- responsive ---------- */
 @media (max-width: 880px) {
-  .arcade-panel { grid-template-columns: 1fr; }
   .contact-cards { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 620px) {
@@ -133,7 +115,7 @@ h2.h-plain, .contact-lead {
   margin-bottom: 28px;
 }
 h2.h-plain::after { content: "."; color: var(--paint); }
-#arcade, #contato {
+#contato {
   --text: #faf7ef;
   --text-dim: #d4d1ca;
   --text-faint: #bbb8b0;
@@ -149,19 +131,13 @@ h2.h-plain::after { content: "."; color: var(--paint); }
   .btn { animation: none !important; transition: none; }
 }
 
-#arcade { --bg-inset: #101010; }
 .contact-card .card-info { padding: 0; overflow-wrap: anywhere; }
 .proj-row h3 { font-size: 23px; line-height: 1.15; letter-spacing: -.04em; }
 .proj-row p { font-size: 16px; }
 .proj-link { color: color-mix(in srgb, var(--paint) 68%, black); }
-.arcade-upgrade .u-name, .contact-lead a { color: color-mix(in srgb, var(--paint) 70%, white); }
+.contact-lead a { color: color-mix(in srgb, var(--paint) 70%, white); }
 .contact-lead a { border: none; }
 .contact-lead a:hover { text-decoration: underline; text-decoration-thickness: .05em; }
-@media (max-width: 620px) {
-  .arcade-info { padding: 22px; }
-  .arcade-upgrade { flex-wrap: wrap; gap: 3px; }
-  .arcade-info .btn { align-self: start; padding: 12px 17px; }
-}
 @media (prefers-reduced-motion: no-preference) {
   @keyframes enter {
     from { opacity: 0; transform: translateY(24px) rotate(2deg); }
@@ -253,3 +229,8 @@ h2.h-plain::after { content: "."; color: var(--paint); }
   from { clip-path: circle(0 at 72% 38%); }
   to { clip-path: circle(110% at 72% 38%); }
 }
+
+/* Touch taps get no grey square; the ring stays for keyboard navigation only. */
+* { -webkit-tap-highlight-color: transparent; }
+:focus:not(:focus-visible) { outline: none; }
+#viewer:focus { outline: none; }

@@ -1,4 +1,5 @@
 import { ink } from './ink.js';
+import { vexLab } from './vexlab.js';
 
 const projects = [
   {
@@ -52,9 +53,12 @@ function gallery() {
   const wrap = i => (i + count) % count;
   const title = find('.work-title');
   const navButton = find('.compact');
-  const art = ink(find('.exhibit'), reduced, () => select(current+1+Math.floor(Math.random()*(count-1))));
+  const art = ink(find('.exhibit'), reduced, () => select(current+1+Math.floor(Math.random()*(count-1))), fling => {
+    launch = fling;
+    location.hash = 'vex';
+  });
   const sections = new Map();
-  for (const id of ['trajetoria','arcade','contato','projetos']) {
+  for (const id of ['trajetoria','contato','projetos']) {
     const section = find('#' + id);
     sections.set(id,section);
     section.remove();
@@ -63,6 +67,9 @@ function gallery() {
   const lab = sections.get('projetos');
 
   let current = 0;
+  let playground = null;
+  // A Vex flung from any page lands on his own page still flying.
+  let launch = null;
   let press = null;
   let dragged = false;
   const cards = projects.map((project,i) => {
@@ -214,6 +221,8 @@ function gallery() {
     }
     const index = projects.findIndex(p=>p.id===id);
     closeMenus();
+    playground?.destroy();
+    playground = null;
     sheet.replaceChildren();
     if (index !== -1) {
       select(index,false);
@@ -221,8 +230,11 @@ function gallery() {
     } else if (id === 'catalogo' || id === 'projetos') {
       sheet.innerHTML = '<div class="catalog">'+projects.map(p=>
         '<a href="#'+p.id+'"><img src="'+cover(p)+'" alt=""><span>'+p.name+'</span><small>'+p.type+'</small></a>').join('')+'</div>';
+    } else if (id === 'vex') {
+      playground = vexLab(reduced);
+      sheet.append(playground.root);
     } else if (id === 'laboratorio') {
-      sheet.innerHTML = '<div class="lab-links"><a href="#arcade">Jogar Bug Shooter</a></div>';
+      sheet.innerHTML = '<a class="vex-door" href="#vex">Interaja com o Vex <small>Estique, arraste e arremesse a gota de tinta que mora neste site.</small></a>';
       sheet.append(lab);
     } else if (sections.has(id)) {
       sheet.append(sections.get(id));
@@ -230,18 +242,40 @@ function gallery() {
       viewer.close();
       return;
     }
-    if (!viewer.open) viewer.showModal();
+    if (!viewer.open) {
+      viewer.showModal();
+      // Focus the page itself, not its first button, so no ring appears on "Voltar".
+      viewer.focus({preventScroll:true});
+    }
     viewer.scrollTop = 0;
-    if (id==='arcade') window.dispatchEvent(new Event('resize'));
+    // Started once the dialog is open, so the page has a size to place the Vex in.
+    playground?.start(launch);
+    launch = null;
 
   }
+  // Each in-site screen remembers how deep it is, so "Voltar" never leaves the site.
+  const depth = () => history.state?.depth ?? 0;
+  if (history.state?.depth === undefined) history.replaceState({depth:0},'');
+  let lastDepth = depth();
+  find('.back').onclick = () => {
+    if (depth() > 0) history.back();
+    else location.hash = 'hero';
+  };
   find('.close').onclick = () => { location.hash = 'hero'; };
   viewer.oncancel = event => { event.preventDefault(); location.hash = 'hero'; };
   window.addEventListener('hashchange', () => {
+    if (history.state?.depth === undefined) history.replaceState({depth:lastDepth+1},'');
+    lastDepth = depth();
     const samePage = sheet.contains(about) && ['#experiencia','#trajetoria'].includes(location.hash);
     if (samePage) {
       const target = location.hash === '#experiencia' ? find('#experiencia').offsetTop-85 : 0;
       viewer.scrollTo({top:target,behavior:reduced.matches ? 'instant' : 'smooth'});
+      return;
+    }
+    // A throw skips the ink curtain: the Vex is already in the air and simply keeps going.
+    if (launch && location.hash === '#vex') {
+      renderScreen();
+      art.arrive();
       return;
     }
     art.changeScreen(renderScreen);

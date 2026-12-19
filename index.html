@@ -8,8 +8,8 @@
     content="Fabricio Dias Galvão. Desenvolvedor Full-Stack, Mobile e Game. Criador do Swipie. São Paulo, Brasil.">
   <meta name="author" content="Fabricio Dias Galvão">
   <title>Fabricio Dias Galvão · Dev Full-Stack, Mobile e Game</title>
-  <link rel="icon" type="image/png" href="favicon.png?v=pingo">
-  <link rel="apple-touch-icon" href="favicon.png?v=pingo">
+  <link rel="icon" type="image/png" href="favicon.png?v=vex">
+  <link rel="apple-touch-icon" href="favicon.png?v=vex">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="gallery.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css" media="print" onload="this.media='all'">
@@ -31,7 +31,7 @@
       <div class="reel">
         <div class="perch">
           <canvas class="splash" width="1440" height="980" aria-hidden="true"></canvas>
-          <button class="sprite" aria-label="Pingo, sorteie um projeto"><canvas width="560" height="400"></canvas></button>
+          <button class="sprite" aria-label="Vex, sorteie um projeto"><canvas width="560" height="520"></canvas></button>
         </div>
       </div>
       <div class="caption">
@@ -54,13 +54,13 @@
       <a href="#catalogo" class="all-work"><i></i>Ver todos</a>
     </div>
   </main>
-  <dialog id="viewer">
+  <dialog id="viewer" autofocus tabindex="-1">
     <header>
-      <a href="#hero" class="back">Galeria</a>
+      <button type="button" class="back"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Voltar</button>
       <button class="close" aria-label="Fechar">×</button>
     </header>
     <div class="sheet"></div>
-    <button class="pet-hit" aria-label="Brincar com o Pingo"></button>
+    <button class="pet-hit" aria-label="Brincar com o Vex"></button>
     <canvas class="wanderer" width="400" height="360" aria-hidden="true"></canvas>
   </dialog>
   <!-- PROJETOS -->
@@ -89,42 +89,6 @@
               DiscordChat sincroniza o chat do servidor com um canal do Discord nos dois sentidos.</p>
             <div class="proj-tags"><span>Java</span><span>Bukkit API</span><span>Discord API</span></div>
           </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ARCADE -->
-  <section id="arcade">
-    <div class="wrap">
-      <h2 class="h-plain">Bug Shooter</h2>
-      <p class="lede">Um twin-stick shooter em Canvas puro, sem framework nenhum. Você é o dev, os bugs são
-        literais, e cada upgrade tem nome de coisa que qualquer time de operações reconhece de cara.</p>
-      <div class="arcade-panel">
-        <div class="arcade-info">
-          <h3>Sobreviva às ondas. Suba de nível. Escolha upgrades.</h3>
-          <p>Mova com WASD, mire com o mouse, atire e não deixe os bugs chegarem em você. No celular, dois
-            joysticks: um pra mover, outro pra mirar e atirar.</p>
-          <div class="arcade-upgrades">
-            <div class="arcade-upgrade"><span class="u-name">MultiShot</span><span class="u-desc">+1 projétil por
-                tiro</span></div>
-            <div class="arcade-upgrade"><span class="u-name">Replica Set</span><span class="u-desc">drone que atira
-                junto com você</span></div>
-            <div class="arcade-upgrade"><span class="u-name">Auto-Scaler</span><span class="u-desc">drone autônomo
-                que caça bugs sozinho</span></div>
-            <div class="arcade-upgrade"><span class="u-name">Load Balancer</span><span class="u-desc">escudo que
-                absorve um hit</span></div>
-            <div class="arcade-upgrade"><span class="u-name">Production Deploy</span><span class="u-desc">bomba que
-                limpa a tela inteira</span></div>
-          </div>
-          <a href="bugshooter.html" class="btn btn-fill">Jogar em tela cheia</a>
-        </div>
-        <div class="arcade-preview">
-          <canvas id="arcade-canvas"></canvas>
-          <a href="bugshooter.html" class="arcade-play-btn">
-            <span class="arcade-play-icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>
-            <span>INICIAR JOGO</span>
-          </a>
         </div>
       </div>
     </div>
@@ -240,7 +204,6 @@
   </section>
 
   <script type="module" src="gallery.js"></script>
-  <script src="script.js"></script>
 </body>
 
 </html>

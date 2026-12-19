@@ -10,14 +10,14 @@ function scatter(parent, sprite, reduced, done) {
     parent.append(canvas);
     return canvas.getContext('2d');
   }
-  const dark=parent.querySelector('.sheet #contato, .sheet #arcade');
+  const dark=parent.querySelector('.sheet #contato');
   const paper=layer(-1), air=layer(8);
   // On dark panels, reuse the ink silhouette as a faint highlight.
   const highlight=dark?layer(6):null;
   if(highlight) highlight.canvas.style.filter='invert(1)';
   function center() {
     const b=sprite.getBoundingClientRect();
-    return [b.left+b.width/2,b.top+b.height*(sprite.matches('.wanderer') ? .585 : .55)];
+    return [b.left+b.width/2,b.top+b.height*(sprite.matches('.wanderer') ? .585 : .646)];
   }
   const [x,y]=center();
   const drops=[];
@@ -123,7 +123,7 @@ function scatter(parent, sprite, reduced, done) {
   return cleanup;
 }
 
-export function pingoTaps(viewer,head,reduced,onSingle){
+export function vexTaps(viewer,head,reduced,onSingle){
   const hit=viewer.querySelector('.pet-hit');
   const walker=viewer.querySelector('.wanderer');
   let count=0,timer,burst,press;

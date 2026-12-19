@@ -1,25 +1,27 @@
-import { pingoTaps } from './burst.js';
+import { vexTaps } from './burst.js';
 
 const black = '#111';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const tau = Math.PI*2;
 
 // The base stays planted while adjacent points exchange volume along the contour.
-function liquidBody(ctx,t,lean) {
+function liquidBody(ctx,t,lean,belly=0) {
   const wave = Math.sin(2.9*t);
   const crest = Math.sin(1.8*t+1);
   const drift = 9*Math.cos(t*2.3);
   const tip = 15*wave+lean*32;
+  // belly: 0 sits flat on a surface, 1 is airborne and rounds into a drop.
+  const sag = belly*46;
   ctx.beginPath();
-  ctx.moveTo(-101,6);
-  ctx.bezierCurveTo(-120, -9, -80+drift, -16, -87+drift, -45);
+  ctx.moveTo(-101+belly*12,6-belly*10);
+  ctx.bezierCurveTo(-120+belly*14, -9, -80+drift, -16, -87+drift, -45);
   ctx.bezierCurveTo(-97+drift,-76,-65,-58,-63+wave*8,-88);
   ctx.bezierCurveTo(-59,-120+drift,-30+tip,-88,-17+tip,-112+crest*8);
   ctx.bezierCurveTo(5+tip,-146+crest*8,14+tip,-96,42+drift,-104);
   ctx.bezierCurveTo(85+wave*9,-114,60+drift,-70,80+drift,-53);
-  ctx.bezierCurveTo(98+drift,-35,79,-23,103+wave*7,-8);
-  ctx.bezierCurveTo(128,14,69,6,45,8);
-  ctx.bezierCurveTo(3,13+wave*4,-76,12,-101,6);
+  ctx.bezierCurveTo(98+drift,-35,79,-23,103+wave*7-belly*10,-8);
+  ctx.bezierCurveTo(128-belly*22,14+sag*.6,69,6+sag,45,8+sag);
+  ctx.bezierCurveTo(3,13+wave*4+sag*1.08,-76+belly*8,12+sag*.9,-101+belly*12,6-belly*10);
   ctx.fillStyle = black;
   ctx.fill();
 }
@@ -32,10 +34,12 @@ function dot(ctx,x,y,rx,ry,fill=black,rotation=0) {
 }
 
 // Both poses share the same silhouette, with the origin at the contact point.
-function pingo(ctx,t,x,y,stretch,lean,curiosity=0) {
+function vex(ctx,t,x,y,stretch,lean,curiosity=0,belly=0) {
   ctx.save();
+  // A rounded belly is lifted so its lowest point stays on the contact point.
+  ctx.translate(0,-belly*44);
   ctx.transform(1-stretch,-.01,-lean,1+stretch,0,0);
-  liquidBody(ctx,t,lean);
+  liquidBody(ctx,t,lean,belly);
   const wave = Math.sin(t*3);
   dot(ctx,-84+wave*7,-96+wave*12,7-wave*2,10+wave*3,black,-.64);
   dot(ctx,72-wave*9,-112-wave*11,6+wave*2,9-wave*3,black,.5);
@@ -58,16 +62,16 @@ function eyes(ctx,x,y,blink,curiosity) {
   }
 }
 
-export function ink(stage, reduced, onSingle) {
+export function ink(stage, reduced, onSingle, onFling) {
   const viewer = document.querySelector('#viewer');
   const head = stage.querySelector('.sprite');
-  const taps=pingoTaps(viewer,head,reduced,onSingle);
+  const taps=vexTaps(viewer,head,reduced,onSingle);
   const face = head.querySelector('canvas').getContext('2d');
   const ctx = stage.querySelector('.splash').getContext('2d');
   let x = -5, y = 4, tx = -5, ty = 4;
   let direction = 1, start = -5000, accent = '#df8718';
   let frame;
-  let perchX=0, perchSpeed=0, step=0, intent=0, nextLook=performance.now()+3000;
+  let perchX=0, perchSpeed=0, step=0, intent=0, nextLook=performance.now()+3000, belly=0;
   const specks = Array.from({length:74}, (_,i) => ({
     a: i*2.39996,
     distance: .95+.18*Math.sin(i*48.72),
@@ -84,7 +88,7 @@ export function ink(stage, reduced, onSingle) {
       nextLook=performance.now()+2400;
     }
     const dx = event.clientX-box.left-box.width/2;
-    const dy = event.clientY-box.top-box.height*.54;
+    const dy = event.clientY-box.top-box.height*.646;
     const length = Math.max(75,Math.hypot(dx,dy));
     tx = dx/length*12;
     ty = dy/length*14;
@@ -112,16 +116,34 @@ export function ink(stage, reduced, onSingle) {
     head.style.marginLeft=(100*perchX)+'%';
     const pace=Math.min(1,Math.abs(perchSpeed)*75);
     const footfall=Math.sin(step)*pace;
-    face.setTransform(2,0,0,2,280,326);
-    face.clearRect(-140,-163,280,200);
-    pingo(face,t,x,y,.12*impact+.06*Math.abs(footfall),
-      direction*jump*.2+clamp(perchSpeed*10,-.14,.14),Math.sin(t*1.2)*.4);
+    // Switching projects is a small leap: crouch, arc, splat, wobble.
+    const ms=reduced.matches?1e4:(now-start);
+    const crouch=ms<120?Math.sin(ms/120*Math.PI/2)**2:0;
+    const u=clamp((ms-120)/380,0,1);
+    const airborne=ms>=120 && u<1;
+    const lift=airborne?4*30*u*(1-u):0;
+    const rush=airborne?(1-2*u):0;
+    const rest=Math.max(0,(ms-500)/1000);
+    const landing=ms>=500?Math.sin(rest*19)*Math.exp(-rest*5.5):0;
+    belly+=((airborne?1:0)-belly)*.45;
+    face.setTransform(2,0,0,2,280,446);
+    face.clearRect(-140,-223,280,260);
+    face.save();
+    face.translate(0,-lift);
+    // Head first on the way up, belly first on the way down.
+    face.translate(0,-55);
+    face.rotate(direction*.32*rush);
+    face.translate(0,55);
+    vex(face,t,x,y,.36*rush*rush+.06*belly-.26*crouch-.34*landing+.06*Math.abs(footfall),
+      -direction*crouch*.12+clamp(perchSpeed*10,-.14,.14),Math.sin(t*1.2)*.4,belly);
     for (const side of [-1,1]) {
-      const hand=side*76+jump*direction*7+side*footfall*16;
-      const lift=(side===direction ? 10*jump : 0)+Math.max(0,side*footfall*10);
-      dot(face,hand,2-lift,24,17,black,side*.24);
-      dot(face,hand+side*15,7-lift,8,13,black,side*.21);
+      const tuck=1-.6*belly;
+      const hand=side*(76+10*crouch+18*Math.max(0,landing))*(1-.35*belly)+side*footfall*16;
+      const raise=Math.max(0,side*footfall*10)-14*belly;
+      dot(face,hand,2-raise,24*tuck,17*tuck,black,side*.24);
+      dot(face,hand+side*15*tuck,7-raise,8*tuck,13*tuck,black,side*.21);
     }
+    face.restore();
     // Fixed coordinates on a canvas sized by the reel, independent of the viewport.
     ctx.setTransform(1,0,0,1,720,515);
     ctx.clearRect(-720,-515,1440,980);
@@ -158,6 +180,14 @@ export function ink(stage, reduced, onSingle) {
   resume();
   const walker = companion(viewer,reduced,taps);
   const changeScreen = inkTransition(viewer,head,walker,reduced);
+  // Either Vex can be grabbed and thrown; a real throw opens his own page.
+  flingable(head,head.querySelector('canvas'),()=>{
+    const box=head.querySelector('canvas').getBoundingClientRect();
+    return {x:box.left+box.width/2,y:box.top+box.height*.646};
+  },onFling,taps);
+  flingable(viewer.querySelector('.pet-hit'),viewer.querySelector('.wanderer'),()=>({
+    x:walker.state.x,y:walker.state.y-walker.state.width*.2
+  }),onFling,taps);
   return {
     changeScreen,
     arrive: walker.arrive,
@@ -170,6 +200,55 @@ export function ink(stage, reduced, onSingle) {
       else resume();
     }
   };
+}
+
+// Dragging moves the drawing with the hand, stretched along the motion; letting go after
+// a real pull hands the Vex, still moving, to his own page.
+function flingable(handle,sprite,centre,onFling,taps) {
+  let press=null, justThrown=false;
+  handle.addEventListener('pointerdown',event=>{
+    if (!event.isPrimary) return;
+    press={id:event.pointerId,x:event.clientX,y:event.clientY,from:centre(),moving:false,
+      trail:[{x:event.clientX,y:event.clientY,t:performance.now()}]};
+  });
+  window.addEventListener('pointermove',event=>{
+    if (!press || event.pointerId!==press.id) return;
+    const dx=event.clientX-press.x, dy=event.clientY-press.y;
+    if (!press.moving && Math.hypot(dx,dy)>12) {
+      press.moving=true;
+      taps.reset();
+      try { handle.setPointerCapture(press.id); } catch {}
+    }
+    if (!press.moving) return;
+    const now=performance.now();
+    press.trail.push({x:event.clientX,y:event.clientY,t:now});
+    while (press.trail.length>2 && now-press.trail[0].t>90) press.trail.shift();
+    const a=press.trail[0], b=press.trail.at(-1), ms=Math.max(8,b.t-a.t);
+    const vx=(b.x-a.x)/ms, vy=(b.y-a.y)/ms, speed=Math.hypot(vx,vy);
+    const angle=Math.atan2(vy,vx), stretch=Math.min(.35,speed*.12);
+    sprite.style.transform=`translate(${dx}px,${dy}px) rotate(${angle}rad) scale(${1+stretch},${1-stretch*.5}) rotate(${-angle}rad)`;
+  });
+  function release(event) {
+    if (!press || event.pointerId!==press.id) return;
+    const was=press;
+    press=null;
+    sprite.style.transform='';
+    if (!was.moving) return;
+    justThrown=true;
+    setTimeout(()=>justThrown=false,0);
+    const dx=event.clientX-was.x, dy=event.clientY-was.y;
+    if (Math.hypot(dx,dy)<40) return;
+    const a=was.trail[0], b=was.trail.at(-1), ms=Math.max(8,b.t-a.t);
+    onFling?.({x:was.from.x+dx,y:was.from.y+dy,vx:(b.x-a.x)/ms*16.67,vy:(b.y-a.y)/ms*16.67});
+  }
+  window.addEventListener('pointerup',release);
+  window.addEventListener('pointercancel',release);
+  // A drag is not a tap: keep it from rolling a project or counting toward the burst.
+  handle.addEventListener('click',event=>{
+    if (!justThrown) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  },true);
 }
 
 // Stops are anchored to the page, not to fixed percentages of the scroll range.
@@ -197,12 +276,8 @@ function explore(sheet) {
     return [b.left+b.width*(.22+.56*fraction),b.top+2,fraction>.5?-1:1];
   });
   add('.preview',b=>[b.right-size*.53,b.bottom+size*.49,-1]);
-  add('.lab-links',b=>[b.right-size*.55,b.bottom+size*.5,-1]);
   add('.proj-row',b=>[b.left+7,b.top+62,1,compact?62:90]);
   add('.contact-card',b=>[b.right-size*.58,b.top+1,-1,compact?64:90]);
-  add('.arcade-info',b=>[b.left+b.width*.65,b.top,-1,72]);
-  add('.arcade-upgrades',b=>[b.right+15,b.top+b.height*.42,-1,54]);
-  add('.arcade-preview',b=>[b.right-size*.6,b.top+2,-1,84]);
   return stops;
 }
 
@@ -332,6 +407,9 @@ function companion(viewer,reduced,taps) {
   const state = {x:0,y:0,width:96};
   let frame, last=0, stop, target, lastScroll=0, landed=0;
   let vx=0, vy=0, stride=0, pointer, gazeX=0, gazeY=0;
+  // A leap between landmarks: wind-up, ballistic arc, then an impact sized by the fall.
+  let hop=null, spin=0, impact=0, belly=0;
+  const splats=[];
   let inspectUntil=0, attention, moving=false, nextPeek=0;
   const tracks = [];
   const portrait=document.querySelector('.portrait');
@@ -418,6 +496,7 @@ function companion(viewer,reduced,taps) {
     stop=next.node;
     target={...next,y:clamp(next.y,87+next.width*.47,floor)};
     if (reset || reduced.matches) {
+      hop=null;
       Object.assign(state,target);
       vx=vy=0;
       nextPeek=now+2900;
@@ -454,42 +533,97 @@ function companion(viewer,reduced,taps) {
     const dx=target.x-state.x, dy=target.y-state.y;
     const distance=Math.hypot(dx,dy);
     const wasMoving=moving;
-    moving=distance>4 || Math.hypot(vx,vy)>1;
-    if (wasMoving && !moving) landed=now;
-    // Lateral steps and vertical bounds use different spring rates.
-    vx=(vx+dx*.032*dt)*Math.pow(.76,dt);
-    vy=(vy+dy*.052*dt)*Math.pow(.69,dt);
-    state.x+=vx*dt;
-    state.y+=vy*dt;
+    // Short shuffles stay on the ground; anything across a gap is a leap.
+    if (!hop && !reduced.matches && (Math.abs(dy)>26 || distance>190)) {
+      const rise=Math.max(0,-dy);
+      hop={start:now,x0:state.x,y0:state.y,ex:target.x,ey:target.y,
+        wind:130+Math.min(70,rise*.25),
+        air:clamp(250+Math.sqrt(distance)*15,330,620),
+        height:34+Math.abs(dx)*.16+rise*.35,dir:Math.sign(dx)||target.dir};
+      vx=vy=0;
+    }
+    let crouch=0, flight=0, axis=0;
+    if (hop) {
+      hop.ex+=(target.x-hop.ex)*Math.min(1,.25*dt);
+      hop.ey+=(target.y-hop.ey)*Math.min(1,.25*dt);
+      const e=now-hop.start;
+      if (e<hop.wind) {
+        // Anticipation: sink, widen and lean away before pushing off.
+        const p=e/hop.wind;
+        crouch=Math.sin(p*Math.PI*.5)**2;
+        vx=vy=0;
+      } else if (e<hop.wind+hop.air) {
+        const u=(e-hop.wind)/hop.air;
+        const px=state.x, py=state.y;
+        // Constant gravity: linear in time horizontally, parabolic vertically.
+        state.x=hop.x0+(hop.ex-hop.x0)*u;
+        state.y=hop.y0+(hop.ey-hop.y0)*u-4*hop.height*u*(1-u);
+        vx=(state.x-px)/dt;
+        vy=(state.y-py)/dt;
+        const ux=hop.ex-hop.x0, uy=hop.ey-hop.y0-4*hop.height*(1-2*u);
+        const fast=Math.min(1,Math.hypot(ux,uy)/Math.max(60,Math.hypot(ux,hop.ey-hop.y0)+4*hop.height));
+        flight=Math.max(.12,fast*fast);
+        // The leading end points along the path: head first going up, belly first coming down.
+        axis=uy<0 ? Math.atan2(ux,-uy) : Math.atan2(-ux,uy);
+        axis=clamp(axis,-.55,.55)*clamp(Math.abs(uy)/(Math.abs(ux)*.35+1),0,1);
+      } else {
+        impact=clamp(.35+Math.max(0,vy)/14+Math.abs(vx)/30,.35,1);
+        state.x=hop.ex;
+        state.y=hop.ey;
+        hop=null;
+        vx=vy=0;
+        landed=now;
+        if (!reduced.matches) for (let i=0;i<7;i++) {
+          const side=i%2?1:-1;
+          splats.push({x:side*(30+i*5),y:2,vx:side*(1.6+i*.55)*impact,vy:-(2.2+((i*7)%5)*.5)*impact,life:1});
+        }
+      }
+    } else {
+      // Lateral steps and vertical bounds use different spring rates.
+      vx=(vx+dx*.032*dt)*Math.pow(.76,dt);
+      vy=(vy+dy*.052*dt)*Math.pow(.69,dt);
+      state.x+=vx*dt;
+      state.y+=vy*dt;
+    }
+    moving=!!hop || distance>4 || Math.hypot(vx,vy)>1;
+    if (wasMoving && !moving && now-landed>500) {
+      landed=now;
+      impact=0;
+    }
+    spin+=(axis-spin)*Math.min(1,.38*dt);
     state.width+=(target.width-state.width)*Math.min(.15*dt,1);
-    const speed=Math.min(1,Math.hypot(vx,vy)/9);
+    const speed=hop?0:Math.min(1,Math.hypot(vx,vy)/9);
     const t=reduced.matches?0:now/1000;
     const rest=reduced.matches?10:Math.max(0,(now-landed)/1000);
-    const sniff=Math.sin(Math.PI*clamp((rest-.45)/1.3,0,1));
-    const searching = reduced.matches ? 0 : Math.sin(t*1.8)*.32;
+    const sniff=hop?0:Math.sin(Math.PI*clamp((rest-.45)/1.3,0,1));
+    const searching = reduced.matches || hop ? 0 : Math.sin(t*1.8)*.32;
     const lean=target.dir*sniff+searching;
-    const lookAtPointer=pointer && now-pointer.time<1350;
+    const lookAtPointer=!hop && pointer && now-pointer.time<1350;
     let gx=target.dir*(9+2*Math.sin(t*3)), gy=4*Math.cos(t*2.1)-3;
     if (sniff>.1) {
       gx=target.dir*11;
       gy=9*Math.sin(rest*4);
     }
     if (lookAtPointer || moving) {
-      const ax=lookAtPointer?pointer.x-state.x:dx;
-      const ay=lookAtPointer?pointer.y-state.y:dy;
+      const ax=lookAtPointer?pointer.x-state.x:hop?hop.ex-state.x:dx;
+      const ay=lookAtPointer?pointer.y-state.y:hop?hop.ey-state.y:dy;
       const len=Math.max(15,Math.hypot(ax,ay));
       gx=ax/len*12;
       gy=ay/len*12;
     }
+    // Damped impact: a deep splat, a rebound past rest and two smaller wobbles.
+    const landing=Math.sin(rest*19)*Math.exp(-rest*5.5)*(reduced.matches?0:1);
+    // The eyes keep falling a beat after the body stops (follow-through).
+    gy+=Math.max(0,landing)*impact*16;
     gazeX+=(gx-gazeX)*.2;
     gazeY+=(gy-gazeY)*.2;
-    const jump=hint(now);
+    const jump=hop?0:hint(now);
     stride+=speed*dt*.34;
     const step=Math.sin(stride);
     const bounce=Math.abs(step)*speed;
-    const landing=Math.sin(rest*20)*Math.exp(-rest*6);
-    const stretch=jump*(jump<0?1:.16)+.04*Math.sin(t*3.2)+bounce*.19-speed*.1-.2*landing+.07*sniff;
-    const tilt=clamp(vx*.012,-.22,.22)+lean*.18;
+    const stretch=jump*(jump<0?1:.16)+.04*Math.sin(t*3.2)*(1-flight)+bounce*.19-speed*.1
+      -(.16+.26*impact)*landing+.07*sniff-.24*crouch+.42*flight-.04*belly;
+    const tilt=hop?-hop.dir*crouch*.14:clamp(vx*.012,-.22,.22)+lean*.18;
 
     const size=state.width;
     const hitWidth=Math.max(44,size*.74), hitHeight=Math.max(44,size*.49);
@@ -500,22 +634,45 @@ function companion(viewer,reduced,taps) {
     canvas.style.translate=(state.x-size/2)+'px '+(state.y-size*.76)+'px';
     ctx.setTransform(1.32,0,0,1.32,200,304);
     ctx.clearRect(-152,-231,304,274);
-    dot(ctx,0,9,90-30*bounce-38*jump,10,'#1113');
-    if (speed>.35 && tracks.length<8) {
-      tracks.push({x:-vx*2,y:-vy*2,life:1});
+    // Canvas units per CSS pixel, so trails stay where they were shed on the page.
+    const unit=400/(1.32*size);
+    const shadow=(90-30*bounce-38*jump+14*crouch)*(1-flight);
+    if (shadow>4) dot(ctx,0,9,shadow,10,'#1113');
+    if ((speed>.35 || flight>.45) && tracks.length<10) {
+      tracks.push({x:-vx*unit*1.4,y:-vy*unit*1.4-(flight?50:0),life:flight?.75:1});
     }
     for (const drop of tracks) {
-      drop.x-=vx*dt;
-      drop.y-=vy*dt;
-      drop.life*=Math.pow(.82,dt);
+      drop.x-=vx*unit*dt;
+      drop.y-=vy*unit*dt;
+      drop.life*=Math.pow(.8,dt);
       dot(ctx,drop.x,drop.y,18*drop.life,11*drop.life);
     }
     while (tracks.length && tracks[0].life<.04) tracks.shift();
+    for (const drop of splats) {
+      drop.x+=drop.vx*dt;
+      drop.y+=drop.vy*dt;
+      drop.vy+=.42*dt;
+      // Droplets that hit the ground flatten and soak in.
+      if (drop.y>7) {
+        drop.y=7;
+        drop.vy=0;
+        drop.vx*=.6;
+        drop.life*=Math.pow(.86,dt);
+      } else drop.life*=Math.pow(.97,dt);
+      dot(ctx,drop.x,drop.y,9*drop.life,(drop.y>=7?4:7)*drop.life);
+    }
+    while (splats.length && splats.some(drop=>drop.life<.08)) splats.splice(splats.findIndex(drop=>drop.life<.08),1);
     ctx.translate(0,-bounce*30-Math.max(0,jump)*44);
-    pingo(ctx,t,gazeX,gazeY,stretch,tilt,lean);
+    // In the air the body turns around its own middle, not around its feet.
+    ctx.translate(0,-55);
+    ctx.rotate(spin);
+    ctx.translate(0,55);
+    belly+=((hop && now-hop.start>=hop.wind ? 1 : 0)-belly)*Math.min(1,(hop?.45:.55)*dt);
+    vex(ctx,t,gazeX,gazeY,stretch,tilt,lean,belly);
+    const splay=Math.max(0,landing)*impact;
     for (const side of [-1,1]) {
-      const paw=side*52+side*step*30*speed;
-      dot(ctx,paw,6+side*step*13*speed,29,14,black,side*step*.55*speed);
+      const paw=side*(52+12*crouch+16*splay-16*flight)+side*step*30*speed;
+      dot(ctx,paw,6+side*step*13*speed-8*belly+20*belly,(29-6*flight)*(1-.55*belly),14*(1-.3*belly),black,side*(step*.55*speed+.5*flight));
     }
     if (!reduced.matches) frame=requestAnimationFrame(draw);
   }
@@ -524,7 +681,9 @@ function companion(viewer,reduced,taps) {
     if (!viewer.open) return;
     attention=null;
     lastScroll=viewer.scrollTop;
-    tracks.length=0;
+    tracks.length=splats.length=0;
+    hop=null;
+    spin=impact=belly=0;
     choose(true);
     landed=performance.now();
     cancelAnimationFrame(frame);
@@ -538,6 +697,10 @@ function companion(viewer,reduced,taps) {
       finishSplash();
       // Follow the page until the next landmark takes over.
       state.y=clamp(state.y-delta,105,viewer.clientHeight-4);
+      if (hop) {
+        hop.y0-=delta;
+        hop.ey-=delta;
+      }
       inspectUntil=0;
       nextPeek=performance.now()+2600;
     }
@@ -581,19 +744,25 @@ function inkTransition(viewer,head,walker,reduced) {
   cover.setAttribute('aria-hidden','true');
   const ctx=cover.getContext('2d');
   let frame;
+  // The ink always grows out of, and drains back into, the Vex on screen.
+  // x,y is the middle of its body and bw the body's width, read from the live canvas.
   function origin() {
-    if (viewer.open) {
-      const {x,y,width}=walker.state;
-      return {x,y:y-width*.2,r:width*.32};
+    // In the lab the playground's Vex stands in for the companion.
+    const lab=viewer.open && viewer.querySelector('.vex-body');
+    if (lab?.vexPoint) {
+      const {x,y,bw}=lab.vexPoint();
+      return {x,y,bw,r:bw*.42,sprite:lab};
     }
-    const box=head.getBoundingClientRect();
-    return {x:box.left+box.width/2,y:box.top+box.height*.55,r:box.width*.26};
+    const sprite=viewer.open?viewer.querySelector('.wanderer'):head.querySelector('canvas');
+    const box=sprite.getBoundingClientRect();
+    const bw=box.width*(viewer.open?.67:.73);
+    return {x:box.left+box.width/2,y:box.top+box.height*(viewer.open?.643:.646),bw,r:bw*.42,sprite};
   }
   function mount() {
     (viewer.open?viewer:document.body).append(cover);
   }
-  function paint(point,amount,now) {
-    const {x,y,r}=point;
+  function paint(point,amount,now,pose) {
+    const {x,y,r,sprite}=point;
     const w=innerWidth,h=innerHeight;
     if (cover.width!==w || cover.height!==h) {
       cover.width=w;
@@ -616,15 +785,23 @@ function inkTransition(viewer,head,walker,reduced) {
       const dist=size*(1.18+.15*Math.sin(i*6.7));
       dot(ctx,x+dist*Math.cos(a),y+dist*Math.sin(a),size*.065,size*.038,black,a);
     }
-    // The eyes grow with the drop, then blink out before swapping screens.
-    const open=clamp(1-amount*2.3,0,1);
-    const eye=Math.min(size*.27,35);
-    if (open>0) {
-      for (const side of [-1,1]) {
-        dot(ctx,x+side*eye*1.22,y,eye,eye*1.4*open,'white');
-        dot(ctx,x+side*eye*1.22,y,eye*.5,eye*.76*open);
-      }
+    // No eyes of its own: the real Vex sits on top, so there is only ever one.
+    const box=sprite.getBoundingClientRect();
+    if (!box.width) return;
+    if (!pose) {
+      ctx.drawImage(sprite,box.left,box.top,box.width,box.height);
+      return;
     }
+    // In transit the same Vex is carried across, scaled to its size at either end
+    // and stretched along the direction it travels.
+    const k=pose.bw/point.bw;
+    ctx.save();
+    ctx.translate(pose.x,pose.y);
+    ctx.rotate(pose.angle);
+    ctx.scale(1+pose.stretch,1-pose.stretch*.55);
+    ctx.rotate(-pose.angle);
+    ctx.drawImage(sprite,(box.left-x)*k,(box.top-y)*k,box.width*k,box.height*k);
+    ctx.restore();
   }
   return render=>{
     cancelAnimationFrame(frame);
@@ -635,22 +812,40 @@ function inkTransition(viewer,head,walker,reduced) {
       return;
     }
     const source=origin();
-    let destination;
+    let destination, travelStart, travel;
     const start=performance.now();
+    const ease=u=>u<.5?4*u*u*u:1-(-2*u+2)**3/2;
     mount();
     function animate(now) {
       const elapsed=now-start;
       if (elapsed<410) {
-        const progress=clamp(elapsed/410,0,1);
-        paint(source,progress**2.1,now);
+        paint(source,clamp(elapsed/410,0,1)**2.1,now);
       } else if (!destination) {
         paint(source,1,now);
         render();
         mount();
         walker.arrive();
         destination=origin();
-      } else if (elapsed<970) {
-        const progress=clamp((elapsed-460)/510,0,1);
+        travelStart=now;
+        travel=clamp(260+Math.hypot(destination.x-source.x,destination.y-source.y)*.45,320,580);
+      } else if (now-travelStart<travel) {
+        // Under the full curtain the eyes glide to the new spot on a shallow arc.
+        destination=origin();
+        const u=(now-travelStart)/travel;
+        const e=ease(u);
+        const dx=destination.x-source.x, dy=destination.y-source.y;
+        const lift=Math.min(120,Math.hypot(dx,dy)*.18);
+        const speed=Math.sin(Math.PI*u);
+        paint(destination,1,now,{
+          x:source.x+dx*e,
+          y:source.y+dy*e-lift*Math.sin(Math.PI*e),
+          bw:source.bw+(destination.bw-source.bw)*e,
+          angle:Math.atan2(dy-lift*Math.PI*Math.cos(Math.PI*e),dx),
+          stretch:.26*speed*speed
+        });
+      } else if (now-travelStart<travel+510) {
+        destination=origin();
+        const progress=clamp((now-travelStart-travel)/510,0,1);
         paint(destination,(1-progress)**2.3,now);
       } else {
         cover.remove();
